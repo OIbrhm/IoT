@@ -1,0 +1,41 @@
+# --- Course material (never publish: handbook + other students' reports) ---
+course_content/
+
+# --- Private learning space: lessons, notes, AI contribution log ---
+learning/
+
+# --- Video: NEVER commit (faces = personal data). Commit pose landmarks instead. ---
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.m4v
+*.3gp
+
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# --- ESP-IDF ---
+firmware/build/
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+
+# --- Secrets / local config ---
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini

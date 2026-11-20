@@ -1,0 +1,48 @@
+[project]
+name = "siot-curl-bands"
+version = "0.1.0"
+description = "Bilateral IMU + PPG wearable for assessing single-joint arm exercise form"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"  # MediaPipe wheels lag new Python releases
+dependencies = [
+    "numpy",
+    "scipy",
+    "pandas",
+    "pyarrow",       # Parquet I/O for data/
+    "matplotlib",
+    "opencv-python",
+    "mediapipe",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "pre-commit",
+    "jupyterlab",
+]
+
+[tool.uv]
+package = false  # a workspace of scripts/modules, not a published library
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["firmware", "course_content", "learning"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F",   # pycodestyle errors, pyflakes
+    "I",        # import sorting
+    "B",        # bugbear: likely bugs
+    "UP",       # pyupgrade: modern syntax
+    "NPY",      # numpy-specific rules
+    "SIM",      # simplifications
+]
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["analysis", "tools", "gateway"]
+python_files = ["test_*.py"]
