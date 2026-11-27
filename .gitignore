@@ -5,6 +5,7 @@ course_content/
 learning/
 
 # --- Video: NEVER commit (faces = personal data). Commit pose landmarks instead. ---
+data/media
 *.mp4
 *.mov
 *.avi

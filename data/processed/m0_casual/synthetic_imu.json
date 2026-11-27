@@ -1,0 +1,9 @@
+{
+  "fs_hz": 100,
+  "cutoff_hz": 6,
+  "min_visibility": 0.5,
+  "max_gap_s": 0.25,
+  "angles": "2D pixel coordinates, side-on view, person's right arm",
+  "sign_convention": "segment angles anticlockwise-positive (y-up); facing right => elbow flexion gives a positive forearm rate",
+  "planned_gyro_axis": "TODO: the band axis perpendicular to the plane of the curl"
+}

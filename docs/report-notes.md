@@ -19,7 +19,9 @@ Things to make sure the report covers. Tick them off as sections get written. Ru
 
 ## Emulation and validation (HW/SW integration 10 %; DSP 40 %)
 - [ ] CV emulation: synthetic vs measured IMU signals ("predicted vs measured"). (ADR-009)
-- [ ] MediaPipe accuracy: 90°/180° corner check + published error figures.
+- [ ] MediaPipe accuracy: 90°/180° corner check + published error figures. M0 result: 90° hold reads ≈ 88° (≈ 2° error); "straight" hold reads ≈ 156° (≈ 24° under). Cause: a relaxed arm isn't truly 180°, and the shoulder landmark sits at the front of the shoulder.
+- [ ] CV cleaning order: mask low visibility → **resample to a uniform 100 Hz grid → then Butterworth**. A Butterworth filter assumes evenly spaced samples, and phone video isn't (≈ 59.5 fps, dropped frames), so resample first. Zero-phase (`sosfiltfilt`) offline only; 6 Hz cutoff (movement < ~5 Hz, jitter broadband, tremor 8–12 Hz).
+- [ ] 2D pixels, not 3D world, for the side-on view: the arm moves in the image plane, and MediaPipe depth is its noisiest output. Pixels, not normalised coordinates: aspect-ratio trap at 16:9.
 - [ ] Sync-tap + cross-correlation alignment method.
 - [ ] **Parity tests**: Python reference vs C port, max deviation. (ADR-005)
 - [ ] Fault detection: **confusion matrix** from scripted-fault sets, precision/recall per fault.

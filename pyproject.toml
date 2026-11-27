@@ -3,14 +3,14 @@ name = "siot-curl-bands"
 version = "0.1.0"
 description = "Bilateral IMU + PPG wearable for assessing single-joint arm exercise form"
 readme = "README.md"
-requires-python = ">=3.12,<3.13"  # MediaPipe wheels lag new Python releases
+requires-python = ">=3.12,<3.13"  # one known-good version, pinned for reproducibility
 dependencies = [
     "numpy",
     "scipy",
     "pandas",
-    "pyarrow",       # Parquet I/O for data/
+    "pyarrow",                 # Parquet I/O for data/
     "matplotlib",
-    "opencv-python",
+    "opencv-contrib-python",   # NOT opencv-python: mediapipe requires contrib; both provide cv2 and clash
     "mediapipe",
 ]
 
