@@ -31,7 +31,7 @@ esp_err_t mpu6050_init(i2c_master_bus_handle_t bus, uint8_t addr, i2c_master_dev
     ESP_RETURN_ON_ERROR(write_reg(*out, 0x6B, 0x01), TAG, "wake");         // awake, gyro clock
     vTaskDelay(pdMS_TO_TICKS(100));                                        // let it settle
     ESP_RETURN_ON_ERROR(write_reg(*out, 0x1A, 0x03), TAG, "low-pass");     // ~44 Hz
-    ESP_RETURN_ON_ERROR(write_reg(*out, 0x19, 0), TAG, "rate");            // 1000 / (1 + 9) = 100 Hz
+    ESP_RETURN_ON_ERROR(write_reg(*out, 0x19, 0), TAG, "rate");            // Refresh 1000 times per second
     ESP_RETURN_ON_ERROR(write_reg(*out, 0x1B, 0x10), TAG, "gyro range");   // +/-1000 deg/s
     ESP_RETURN_ON_ERROR(write_reg(*out, 0x1C, 0x08), TAG, "accel range");  // +/-4 g
     return ESP_OK;
