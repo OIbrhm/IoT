@@ -1,5 +1,5 @@
 import numpy as np
-from analysis.angles import angle_at
+from analysis.angles import angle_at, segment_angle
 from analysis.angles import angle_between_vectors as angle
 
 

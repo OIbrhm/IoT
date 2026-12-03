@@ -7,7 +7,7 @@ from analysis.dsp import differentiate, lowpass
 # Constants
 
 FS = 100
-t = np.arrange(0, 5, 1 / FS)
+t = np.arange(0, 5, 1 / FS)
 
 # Derivative test
 def test_derivative_of_sin():  
