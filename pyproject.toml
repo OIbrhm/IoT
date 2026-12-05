@@ -12,6 +12,7 @@ dependencies = [
     "matplotlib",
     "opencv-contrib-python",   # NOT opencv-python: mediapipe requires contrib; both provide cv2 and clash
     "mediapipe",
+    "pyserial>=3.5",
 ]
 
 [dependency-groups]

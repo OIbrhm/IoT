@@ -6,12 +6,27 @@
 #include "freertos/task.h"
 #include "max30102.h"
 #include "mpu6050.h"
+#include <stdio.h>
+#include <string.h>
 
 static const char *TAG = "main";
 
-// One motion reading: both IMUs, with the time it was taken
+
+#define ARM_ID 0           // 0 = right arm (Main), 1 = left arm (other)
+#define IMU_PER_FRAME 4    // 4 readings => one frame every 40 ms
+#define MAX_FRAME 256      // bytes
+
+#define FAILS_BEFORE_RESET 3   // this many bad reads in a row: assume the sensor was reset
+#define RETRY_US 500000        // then try to set it up again at most twice a second
+
+enum { FRAME_IMU = 1, FRAME_PPG = 2, FRAME_STATUS = 3 };
+enum { UPPER_OK = 1 << 0, WRIST_OK = 1 << 1 };   // bits of imu_record_t.flags
+
+// One motion reading: both IMUs, with the time it was taken.
+// A sensor that failed is sent as zeros with its flag bit cleared, so the other is still kept.
 typedef struct {
     int64_t t_us;
+    uint8_t flags;
     mpu6050_sample_t upper, wrist;
 } imu_record_t;
 
@@ -22,9 +37,61 @@ typedef struct {
     max30102_sample_t s[MAX30102_FIFO_LEN];
 } ppg_record_t;
 
-static i2c_master_dev_handle_t upper, wrist, ppg;
+// What we know about each sensor's health
+typedef struct {
+    i2c_master_dev_handle_t dev;
+    int fails;          // bad reads in a row
+    int64_t next_try;   // earliest time to try setting it up again
+} sensor_t;
+
+static sensor_t upper, wrist, ppg;
 static QueueHandle_t imu_q, ppg_q;
-static volatile uint32_t bad_reads, dropped;
+static volatile uint32_t bad_reads, dropped, resets;
+
+// Read one IMU. If it keeps failing, it was probably reset by a power glitch:
+// wait, then write its settings again.
+static bool read_imu(sensor_t *s, mpu6050_sample_t *out, int64_t now) {
+    memset(out, 0, sizeof *out);
+    if (s->fails >= FAILS_BEFORE_RESET) {
+        if (now < s->next_try) return false;           // not time to retry yet
+        s->next_try = now + RETRY_US;
+        if (mpu6050_setup(s->dev) != ESP_OK) return false;
+        s->fails = 0;
+        resets++;
+    }
+    bool ok = mpu6050_read(s->dev, out) == ESP_OK;
+    // A real sensor always feels gravity, so all-zero acceleration means it's asleep
+    if (ok && out->ax == 0 && out->ay == 0 && out->az == 0) ok = false;
+    if (ok) {
+        s->fails = 0;
+    } else {
+        s->fails++;
+        bad_reads++;
+        memset(out, 0, sizeof *out);
+    }
+    return ok;
+}
+
+// Read the pulse sensor. No new samples for several reads in a row also means it was reset.
+static bool read_ppg(sensor_t *s, ppg_record_t *p, int64_t now) {
+    p->count = 0;
+    if (s->fails >= FAILS_BEFORE_RESET) {
+        if (now < s->next_try) return false;
+        s->next_try = now + RETRY_US;
+        if (max30102_setup(s->dev) != ESP_OK) return false;
+        s->fails = 0;
+        resets++;
+        return false;                                  // its FIFO is empty right after setup
+    }
+    esp_err_t err = max30102_read(s->dev, p->s, &p->count);
+    if (err != ESP_OK) bad_reads++;
+    if (err != ESP_OK || p->count == 0) {
+        s->fails++;
+        return false;
+    }
+    s->fails = 0;
+    return true;
+}
 
 // Start one bus on the given pins
 static i2c_master_bus_handle_t open_bus(i2c_port_num_t port, gpio_num_t sda, gpio_num_t scl) {
@@ -62,26 +129,83 @@ static void sample_task(void *arg) {
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(10));
 
         imu_record_t r = {.t_us = esp_timer_get_time()};
-        bool ok = mpu6050_read(upper, &r.upper) == ESP_OK;
-        ok = (mpu6050_read(wrist, &r.wrist) == ESP_OK) && ok;
-        if (!ok) bad_reads++;
-        else if (xQueueSend(imu_q, &r, 0) != pdTRUE) dropped++;
+        if (read_imu(&upper, &r.upper, r.t_us)) r.flags |= UPPER_OK;
+        if (read_imu(&wrist, &r.wrist, r.t_us)) r.flags |= WRIST_OK;
+        if (xQueueSend(imu_q, &r, 0) != pdTRUE) dropped++;    // sent even if a sensor failed
 
         if (++tick % 5 == 0) {                       // pulse sensor every 50 ms
             ppg_record_t p = {.t_us = esp_timer_get_time()};
-            if (max30102_read(ppg, p.s, &p.count) != ESP_OK) bad_reads++;
-            else if (p.count > 0 && xQueueSend(ppg_q, &p, 0) != pdTRUE) dropped++;
+            if (read_ppg(&ppg, &p, p.t_us) && xQueueSend(ppg_q, &p, 0) != pdTRUE) dropped++;
         }
     }
+}
+
+// Write numbers into a byte buffer, lowest byte first. Each returns the next free position.
+static size_t put_u8(uint8_t *b, size_t i, uint8_t v) {
+    b[i] = v;
+    return i + 1;
+}
+
+static size_t put_u16(uint8_t *b, size_t i, uint16_t v) {
+    i = put_u8(b, i, v & 0xFF);
+    return put_u8(b, i, v >> 8);
+}
+
+static size_t put_u24(uint8_t *b, size_t i, uint32_t v) {
+    i = put_u16(b, i, v & 0xFFFF);
+    return put_u8(b, i, (v >> 16) & 0xFF);
+}
+
+static size_t put_u32(uint8_t *b, size_t i, uint32_t v) {
+    i = put_u16(b, i, v & 0xFFFF);
+    return put_u16(b, i, v >> 16);
+}
+
+// Every frame starts with: type, arm, sequence number, sample count (5 bytes)
+static size_t put_header(uint8_t *b, uint8_t type, uint16_t seq, uint8_t count) {
+    size_t i = put_u8(b, 0, type);
+    i = put_u8(b, i, ARM_ID);
+    i = put_u16(b, i, seq);
+    return put_u8(b, i, count);
+}
+
+static size_t put_imu(uint8_t *b, size_t i, const mpu6050_sample_t *s) {
+    i = put_u16(b, i, (uint16_t)s->ax);
+    i = put_u16(b, i, (uint16_t)s->ay);
+    i = put_u16(b, i, (uint16_t)s->az);
+    i = put_u16(b, i, (uint16_t)s->gx);
+    i = put_u16(b, i, (uint16_t)s->gy);
+    return put_u16(b, i, (uint16_t)s->gz);
+}
+
+// Send one frame over USB as a text line: "F " + base64 + newline.
+// Base64 turns every 3 bytes into 4 printable characters, so frames can't be mistaken for log text.
+static void send_frame(const uint8_t *b, size_t len) {
+    static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    char line[2 + 4 * ((MAX_FRAME + 2) / 3) + 1];
+    size_t j = 0;
+    line[j++] = 'F';
+    line[j++] = ' ';
+    for (size_t i = 0; i < len; i += 3) {
+        uint32_t v = (uint32_t)b[i] << 16;
+        if (i + 1 < len) v |= (uint32_t)b[i + 1] << 8;
+        if (i + 2 < len) v |= b[i + 2];
+        line[j++] = B64[(v >> 18) & 63];
+        line[j++] = B64[(v >> 12) & 63];
+        line[j++] = (i + 1 < len) ? B64[(v >> 6) & 63] : '=';
+        line[j++] = (i + 2 < len) ? B64[v & 63] : '=';
+    }
+    line[j++] = '\n';
+    fwrite(line, 1, j, stdout);
 }
 
 void app_main(void) {
     i2c_master_bus_handle_t bus1 = open_bus(I2C_NUM_0, GPIO_NUM_19, GPIO_NUM_21);   // wrist IMU
     i2c_master_bus_handle_t bus2 = open_bus(I2C_NUM_1, GPIO_NUM_22, GPIO_NUM_23);   // upper-arm IMU + pulse sensor
 
-    bool ok = find_imu("wrist", bus1, &wrist);
-    ok = find_imu("upper", bus2, &upper) && ok;
-    ok = (max30102_init(bus2, &ppg) == ESP_OK) && ok;
+    bool ok = find_imu("wrist", bus1, &wrist.dev);
+    ok = find_imu("upper", bus2, &upper.dev) && ok;
+    ok = (max30102_init(bus2, &ppg.dev) == ESP_OK) && ok;
     if (!ok) {
         ESP_LOGE(TAG, "A sensor is missing: stopping");
         return;
@@ -92,38 +216,84 @@ void app_main(void) {
     configASSERT(imu_q && ppg_q);
     xTaskCreatePinnedToCore(sample_task, "sample", 4096, NULL, 10, NULL, 1);
 
-    // Take results out of the queues and check the timing
-    imu_record_t r;
-    ppg_record_t p;
-    int64_t imu_first = 0, imu_prev = 0, ppg_first = 0, ppg_last = 0, last_print = 0;
-    int64_t min_gap = INT64_MAX, max_gap = 0;
-    uint32_t imu_n = 0, ppg_n = 0;
+    // // Take results out of the queues and check the timing
+    // imu_record_t r;
+    // ppg_record_t p;
+    // int64_t imu_first = 0, imu_prev = 0, ppg_first = 0, ppg_last = 0, last_print = 0;
+    // int64_t min_gap = INT64_MAX, max_gap = 0;
+    // uint32_t imu_n = 0, ppg_n = 0;
+
+    // while (1) {
+    //     if (xQueueReceive(imu_q, &r, pdMS_TO_TICKS(1000)) == pdTRUE) {
+    //         if (imu_n == 0) {
+    //             imu_first = last_print = r.t_us;
+    //         } else {
+    //             int64_t gap = r.t_us - imu_prev;
+    //             if (gap < min_gap) min_gap = gap;
+    //             if (gap > max_gap) max_gap = gap;
+    //         }
+    //         imu_prev = r.t_us;
+    //         imu_n++;
+    //     }
+    //     while (xQueueReceive(ppg_q, &p, 0) == pdTRUE) {
+    //         if (ppg_first == 0) ppg_first = p.t_us;   // start counting after the first batch
+    //         else ppg_n += p.count;
+    //         ppg_last = p.t_us;
+    //     }
+    //     if (imu_prev - last_print >= 5000000) {       // every 5 seconds
+    //         ESP_LOGI(TAG, "IMU %.2f /s   gap %lld to %lld us   PPG %.2f /s   bad %lu   dropped %lu",
+    //                  (imu_n - 1) * 1e6 / (imu_prev - imu_first), min_gap, max_gap,
+    //                  ppg_n * 1e6 / (ppg_last - ppg_first),
+    //                  (unsigned long)bad_reads, (unsigned long)dropped);
+    //         min_gap = INT64_MAX;
+    //         max_gap = 0;
+    //         last_print = imu_prev;
+    //     }
+
+    // Take readings out of the queues, pack them into frames, and send them
+    uint8_t imu_buf[MAX_FRAME], buf[MAX_FRAME];
+    uint16_t imu_seq = 0, ppg_seq = 0, status_seq = 0;
+    size_t imu_len = 0;
+    int imu_n = 0;
+    int64_t last_status = 0;
 
     while (1) {
-        if (xQueueReceive(imu_q, &r, pdMS_TO_TICKS(1000)) == pdTRUE) {
-            if (imu_n == 0) {
-                imu_first = last_print = r.t_us;
-            } else {
-                int64_t gap = r.t_us - imu_prev;
-                if (gap < min_gap) min_gap = gap;
-                if (gap > max_gap) max_gap = gap;
+        imu_record_t r;
+        if (xQueueReceive(imu_q, &r, pdMS_TO_TICKS(100)) == pdTRUE) {
+            if (imu_n == 0) imu_len = 5;                     // leave room for the header
+            imu_len = put_u32(imu_buf, imu_len, (uint32_t)r.t_us);
+            imu_len = put_u8(imu_buf, imu_len, r.flags);
+            imu_len = put_imu(imu_buf, imu_len, &r.upper);
+            imu_len = put_imu(imu_buf, imu_len, &r.wrist);
+            if (++imu_n == IMU_PER_FRAME) {
+                put_header(imu_buf, FRAME_IMU, imu_seq++, imu_n);
+                send_frame(imu_buf, imu_len);
+                imu_n = 0;
             }
-            imu_prev = r.t_us;
-            imu_n++;
         }
+
+        ppg_record_t p;
         while (xQueueReceive(ppg_q, &p, 0) == pdTRUE) {
-            if (ppg_first == 0) ppg_first = p.t_us;   // start counting after the first batch
-            else ppg_n += p.count;
-            ppg_last = p.t_us;
+            size_t len = put_header(buf, FRAME_PPG, ppg_seq++, p.count);
+            len = put_u32(buf, len, (uint32_t)p.t_us);
+            for (int i = 0; i < p.count; i++) {
+                len = put_u24(buf, len, p.s[i].red);
+                len = put_u24(buf, len, p.s[i].ir);
+            }
+            send_frame(buf, len);
         }
-        if (imu_prev - last_print >= 5000000) {       // every 5 seconds
-            ESP_LOGI(TAG, "IMU %.2f /s   gap %lld to %lld us   PPG %.2f /s   bad %lu   dropped %lu",
-                     (imu_n - 1) * 1e6 / (imu_prev - imu_first), min_gap, max_gap,
-                     ppg_n * 1e6 / (ppg_last - ppg_first),
-                     (unsigned long)bad_reads, (unsigned long)dropped);
-            min_gap = INT64_MAX;
-            max_gap = 0;
-            last_print = imu_prev;
+
+        int64_t now = esp_timer_get_time();
+        if (now - last_status >= 1000000) {                  // once a second
+            size_t len = put_header(buf, FRAME_STATUS, status_seq++, 0);
+            len = put_u32(buf, len, (uint32_t)now);
+            len = put_u32(buf, len, bad_reads);
+            len = put_u32(buf, len, dropped);
+            len = put_u32(buf, len, resets);
+            send_frame(buf, len);
+            last_status = now;
         }
     }
 }
+
+        

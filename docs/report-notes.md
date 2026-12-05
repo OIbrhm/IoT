@@ -50,3 +50,112 @@ Things to make sure the report covers. Tick them off as sections get written. Ru
 - [ ] MediaPipe depth accuracy in the front-on view.
 - [ ] MPU6050 has no magnetometer (yaw drift).
 - [ ] PPG is an indirect proxy; motion artefact during dynamic phases.
+
+---
+
+# Build log: choices and measured numbers
+
+Everything below was decided or measured during the build. Each item says where the evidence is, so the report can cite it. Times use the ESP32 clock unless stated.
+
+## Choices made during the build
+
+### Board and wiring
+| Choice | Value | Why |
+|---|---|---|
+| Toolchain | ESP-IDF v6.1.1, classic ESP32 (chip rev 3.1), 4 MB flash | ADR-002 |
+| I²C layout | **Two buses per board.** Bus 0: wrist IMU on GPIO19 (SDA) / GPIO21 (SCL). Bus 1: upper-arm IMU + PPG on GPIO22 (SDA) / GPIO23 (SCL). 400 kHz. | The wrist cable is the longest and moves most; on its own bus, a fault there can't corrupt the upper-arm IMU or PPG traffic. Changes ADR-001 ("one short bus"). |
+| Bus time per 10 ms tick | ≈ 0.9 ms (estimate from byte counts at 400 kHz) | Leaves > 90 % of each tick free |
+| Addresses | IMUs answered at 0x68 and 0x69; both report WHO_AM_I = 0x68 (it doesn't change with AD0); PPG at 0x57, PART_ID = 0x15 | Board tests `firmware/tests/` |
+
+### MPU6050 settings (`firmware/components/mpu6050/`)
+| Register | Value | Meaning and reason |
+|---|---|---|
+| PWR_MGMT_1 | 0x01 | Wake; clock from the gyro's PLL (more stable than the internal oscillator) |
+| CONFIG (DLPF) | 0x03 | ≈ 44 Hz accel / 42 Hz gyro low-pass: anti-aliasing before 100 Hz sampling (ADR-003). Adds ≈ 5 ms delay, equal on both IMUs (datasheet table; check the exact figure before citing). |
+| SMPLRT_DIV | 0 | The sensor refreshes at 1 kHz while we read at 100 Hz. With 100 Hz on both sides, the two unsynchronised clocks would repeat or skip a reading roughly once per second per 1 % mismatch. Now each reading is at most 1 ms old. |
+| GYRO_CONFIG | 0x10 → ±1000 °/s (32.8 LSB per °/s) | M0's camera predicted 200–400 °/s; real curls reached ≈ 700 °/s (s00), so ±500 would have clipped |
+| ACCEL_CONFIG | 0x08 → ±4 g (8192 LSB per g) | Headroom above gravity for jerky reps |
+| Read | One 14-byte burst from 0x3B (accel, temperature, gyro), big-endian | All six axes come from the same instant |
+
+### MAX30102 settings (`firmware/components/max30102/`)
+| Setting | Value | Why |
+|---|---|---|
+| Mode | SpO₂ mode: red + IR | Two wavelengths; IR is the main pulse signal |
+| Rate | 400 samples/s, 2× averaging on the chip → **200 Hz** out | ADR-003: finer pulse timing plus averaging gain |
+| Pulse width / resolution | 411 µs, 18-bit; ADC range 4096 nA | Highest resolution allowed at 400 sps |
+| LED current | 0x24 on both LEDs (≈ 7 mA) | Mid-range start; tune on skin |
+| FIFO | 32 samples, rollover on; read every 50 ms (≈ 10 samples) | 32 × 5 ms = 160 ms until full, so 50 ms leaves 3× margin |
+| Timestamps | The whole batch gets the ESP32 time when it was read; analysis spaces the samples back from it | The chip runs on its own oscillator (≈ 0.3 % slow, see results) |
+| Register values | Cross-checked against SparkFun's MAX3010x library | Several were first written from memory |
+
+### Sampling (`firmware/main/main.c`)
+| Choice | Value | Why |
+|---|---|---|
+| Timing | FreeRTOS task woken by `vTaskDelayUntil` every 10 ms (tick rate 100 Hz) | Fixed beat that doesn't drift with read time |
+| Task | Core 1, priority 10 | Away from core 0, where Wi-Fi/Bluetooth will run |
+| Timestamps | `esp_timer_get_time()` (µs) on every IMU reading and PPG batch | ADR-003 |
+| Queues | 64 IMU readings, 16 PPG batches | Slow sending can't delay sampling; overflow is counted as `dropped` |
+
+### Frame format (`firmware/main/main.c` ↔ `gateway/frames.py`)
+| Part | Layout |
+|---|---|
+| Header (5 B) | type u8 (1 IMU, 2 PPG, 3 status), arm u8, sequence u16, count u8. Little-endian. |
+| IMU frame | 4 readings (40 ms): each t_us u32 + 12 × i16 → **117 B** |
+| PPG frame | t_us u32 + count × (red u24, IR u24): ≈ 10 samples → **69 B** |
+| Status frame | Once a second: t_us, failed reads, dropped readings → 17 B |
+| Time | 32-bit µs, wraps every 71.6 min; the gateway unwraps it |
+| Bandwidth | ≈ **4.3 kB/s per arm** (2925 IMU + 1380 PPG + 17 status), ≈ 8.6 kB/s for two arms. Matches ADR-004's 8–9 kB/s estimate. |
+| Lost-frame check | Sequence gaps per frame type, 16-bit wrap handled |
+
+### USB transport (interim, before Bluetooth)
+| Choice | Value | Why |
+|---|---|---|
+| Encoding | Each frame as a text line: `F ` + base64 | The USB line also carries log text; base64 can't be mistaken for it, and every line is exactly one frame |
+| Speed | 115200 baud; frames use ≈ 51 % of it | Raising the console speed by editing `sdkconfig` didn't take (ESP-IDF reset it); base64 fits without it |
+| Reset on connect | Recorder holds DTR/RTS low | Opening the port doesn't restart the board (confirmed in s00) |
+
+### Gateway (`gateway/`)
+- Decodes frames, counts lost frames per type, unwraps time, detects board restarts, compares the ESP32 clock with the laptop's.
+- Saves each session as Parquet (`imu`, `ppg`, `status`) + `meta.json` (scales, nominal rates, summary) in `data/raw/<session>/`.
+- 23 pytest tests (`gateway/tests/`), including tests that caught two of Claude's bugs (rate skewed by lost frames; false restarts from mixing frame types).
+
+## Measured results
+
+### Sensor bring-up (3 Dec)
+| Check | Result |
+|---|---|
+| At rest, total acceleration | Upper 0.99–1.00 g; wrist 1.02–1.04 g → wrist has a ≈ 3 % scale/offset error, to calibrate |
+| At rest, gyro offset | ≈ −2.4, +0.3, −0.5 °/s (median magnitude ≈ 2.4 °/s) |
+| PPG rate | 198.4–199.6 per 1 s window; 199.37–199.40 per 5 s window |
+| PPG level | ≈ 15–30k without a finger in the first test (≈ 540 in s00); ≈ 86–99k with a finger |
+
+### Timing (3 Dec, 85 s on the board)
+- IMU **100.00/s**; every gap exactly 10 000 µs; 0 failed reads; 0 dropped.
+- Caveat: one crystal drives both the 10 ms beat and the timestamps, so this alone can't show clock error. The laptop comparison below does.
+
+### Session s00_usb_test (5 Dec, 185 s, USB)
+| Measure | Result |
+|---|---|
+| Lost frames, board → laptop | **0** of 3688 IMU, 2110 PPG, 184 status |
+| ESP32 clock vs laptop | **−23 ppm** (ESP32 slow; linear fit over the clean first 95 s) |
+| PPG rate, clean section | **199.40 Hz** → the MAX30102's oscillator is ≈ 0.3 % slow vs nominal 200 Hz |
+| Clean section (0–95 s) | 9397 IMU readings, gaps exactly 10 ms except one 0.65 s stall while handling the sensors |
+| Peak turning speed in curls | ≈ 700 °/s (wrist) |
+| Clipping | Only during deliberate shaking (a few samples at ±1000 °/s and ±4 g) |
+| Pulse | Finger on the sensor: steady IR ≈ 117k with a small pulse swing (SD ≈ 250–475) |
+
+**Failure found in s00 (for the "robustness" discussion):**
+1. The wrist cable pulled out during jerky movement.
+2. Failed reads waited up to 50 ms each, stalling the whole sampling loop (one 19 s gap). The PPG FIFO overflowed, so its overall rate fell to 196.4 Hz.
+3. A reading was kept only if both IMUs succeeded, so the working upper-arm IMU's data was lost too.
+4. Every failure printed an error, flooding the USB line: 149 readings dropped from the full queue.
+5. The power glitch reset the sensors to sleep. The firmware didn't set them up again, so it recorded **all-zero** IMU data from 110 s and the PPG stopped at 108 s.
+
+Fixes (planned 5 Dec): keep each sensor's reading with a valid flag; 5 ms read limit; count errors silently; re-initialise a sensor that fails or reads all zeros; secure the wiring with strain relief before sessions.
+
+### Session s01_usb_fix_test (5 Dec, 120 s, USB, firmware with recovery)
+
+- IMU 12 000 readings at exactly 100.000 Hz (gaps 9 999 to 10 001 µs). PPG 199.41 Hz. 0 lost frames of 3 000 IMU, 2 400 PPG and 120 status. 0 dropped.
+- ESP32 clock −18.8 ppm against the laptop (s00: −22.9 ppm). Small drift that changes between runs, so it must be measured per session, not fixed as a constant.
+- Wire pulled at about 65 s: the upper-arm IMU was invalid for 55 readings (64.72 to 65.93 s, so 0.46 % of the session). 5 bad reads, 1 automatic sensor reset, and valid data came back with no restart. The PPG on the same bus and the wrist IMU stayed 100 % valid.
+- A bug found on the way: I²C time limits are converted to FreeRTOS ticks and rounded down, so 5 ms became 0 ticks at the default 100 Hz tick and every read failed. Fixed with `CONFIG_FREERTOS_HZ=1000` and a compile-time check in each driver.

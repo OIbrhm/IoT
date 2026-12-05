@@ -2,7 +2,7 @@
 
 One file per significant decision: **context → decision → consequences → alternatives considered**. Records are never deleted; a reversed decision gets a new ADR that *supersedes* the old one.
 
-> **Status of ADR-001 to ADR-012:** *Proposed (draft)*. Drafted by Claude from the 14–17 Nov 2026 design session. Rewrite each in your own words and change the status to *Accepted* when you're happy with it.
+> **Status of ADR-001 to ADR-015:** *Proposed (draft)*. ADR-001 to 012 were drafted by Claude from the 14–17 Nov 2026 design session; ADR-013 to 015 from the build on 3–5 Dec. Rewrite each in your own words and change the status to *Accepted* when you're happy with it.
 
 | # | Decision |
 |---|---|
@@ -18,5 +18,8 @@ One file per significant decision: **context → decision → consequences → a
 | [010](010-backend-stack.md) | Gateway, storage and interfaces |
 | [011](011-security-privacy.md) | Security and privacy baseline |
 | [012](012-orientation-estimation.md) | Orientation estimation: complementary vs Madgwick |
+| [013](013-two-i2c-buses.md) | Two I²C buses on each board (changes ADR-001) |
+| [014](014-frame-format-and-transport.md) | Frame format, and sending over USB then Bluetooth |
+| [015](015-scope-on-hold.md) | What's on hold for the submission, and why (changes ADR-005, 006, 010, 011) |
 
 Template: [`000-template.md`](000-template.md)
