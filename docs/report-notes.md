@@ -159,3 +159,25 @@ Fixes (planned 5 Dec): keep each sensor's reading with a valid flag; 5 ms read l
 - ESP32 clock −18.8 ppm against the laptop (s00: −22.9 ppm). Small drift that changes between runs, so it must be measured per session, not fixed as a constant.
 - Wire pulled at about 65 s: the upper-arm IMU was invalid for 55 readings (64.72 to 65.93 s, so 0.46 % of the session). 5 bad reads, 1 automatic sensor reset, and valid data came back with no restart. The PPG on the same bus and the wrist IMU stayed 100 % valid.
 - A bug found on the way: I²C time limits are converted to FreeRTOS ticks and rounded down, so 5 ms became 0 ticks at the default 100 Hz tick and every read failed. Fixed with `CONFIG_FREERTOS_HZ=1000` and a compile-time check in each driver.
+
+### Session s02_ble_test (5 Dec, 36 s, Bluetooth, no encryption yet)
+
+- MTU 256 agreed (an IMU frame needs 124). IMU 3 580 readings at 100.000 Hz (gaps 9 990 to 10 011 µs). PPG 199.41 Hz. 0 lost frames of 895 IMU, 716 PPG and 36 status.
+- Frames arrive in bursts: median 44 ms between arrivals, worst 90 ms. The delay from sampling to arrival varied by about 70 ms. Fine for recording; this is the figure to quote for live-feedback latency.
+- The clock-error estimate from first and last arrival is noisy over Bluetooth (−33 ppm here; +548 and −464 ppm in 10–20 s test runs), because arrival times jitter by tens of ms. Needs a better method (fit over the whole session) in the clock-sync step.
+- Problems met: Windows had the band saved from "Add device" while the band kept no keys, so each connection dropped at once (MTU stuck at 23, "Unreachable"). Fixed by removing the device; keys are now saved (bonding).
+
+### Bluetooth security check (5 Dec)
+
+- The frames characteristic needs an encrypted **and** passkey-checked link before anyone can subscribe (NimBLE `NOTIFY_INDICATE_ENC` + `NOTIFY_INDICATE_AUTHEN`). LE Secure Connections, bonding, 6-digit random passkey shown only on the USB log.
+- Unpaired laptop test: connected, but subscribing failed with "GATT Protocol Error: Insufficient Authentication"; no frames were sent and the band went back to advertising.
+
+### Session s02_ble_test, second run (5 Dec 21:34, 60 s, Bluetooth, encrypted and bonded)
+
+(The first 36 s s02 run above was overwritten by this one; its numbers are kept above. The recorders now refuse to overwrite a session.)
+
+- Paired once with the passkey from the USB log: board reported `encrypted (passkey-checked 1, bonded 1)`.
+- IMU 6 040 readings at 100.000 Hz, 0 lost frames of 1 510 IMU, 1 208 PPG and 60 status. Arrival gaps median 44 ms, worst 88 ms (no visible cost from encryption).
+- Upper-arm IMU glitched at 43.8 s: 3 bad reads, 1 automatic reset, 53 readings (0.53 s) invalid, then normal. Second upper-arm glitch in two sessions: its wiring needs securing.
+- PPG with a finger on: IR rose to about 129 000 counts (about 840 with no finger).
+- After pressing EN (reset), the laptop reconnected over the encrypted link with no passkey: the bond survives a reset.

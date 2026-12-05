@@ -8,6 +8,7 @@
 #include "mpu6050.h"
 #include <stdio.h>
 #include <string.h>
+# include "ble_link.h"
 
 static const char *TAG = "main";
 
@@ -18,6 +19,8 @@ static const char *TAG = "main";
 
 #define FAILS_BEFORE_RESET 3   // this many bad reads in a row: assume the sensor was reset
 #define RETRY_US 500000        // then try to set it up again at most twice a second
+
+#define USB_MIN_GAP_US 1000000  /// at most one USB frame every 1 s; set to 0 to send all (needed for record_usb)
 
 enum { FRAME_IMU = 1, FRAME_PPG = 2, FRAME_STATUS = 3 };
 enum { UPPER_OK = 1 << 0, WRIST_OK = 1 << 1 };   // bits of imu_record_t.flags
@@ -180,7 +183,7 @@ static size_t put_imu(uint8_t *b, size_t i, const mpu6050_sample_t *s) {
 
 // Send one frame over USB as a text line: "F " + base64 + newline.
 // Base64 turns every 3 bytes into 4 printable characters, so frames can't be mistaken for log text.
-static void send_frame(const uint8_t *b, size_t len) {
+static void send_usb(const uint8_t *b, size_t len) {
     static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     char line[2 + 4 * ((MAX_FRAME + 2) / 3) + 1];
     size_t j = 0;
@@ -199,6 +202,20 @@ static void send_frame(const uint8_t *b, size_t len) {
     fwrite(line, 1, j, stdout);
 }
 
+// Send over Bluetooth when a laptop is listening; otherwise over USB, thinned out.
+static void send_frame(const uint8_t *b, size_t len) {
+    static int64_t last_usb;   // when we last sent a frame over USB (static: kept between calls)
+    if (ble_link_ready()) {
+        ble_link_send(b, len);
+        return;
+    }
+    int64_t now = esp_timer_get_time();
+    if (now - last_usb >= USB_MIN_GAP_US) {
+        send_usb(b, len);
+        last_usb = now;
+    }
+}
+
 void app_main(void) {
     i2c_master_bus_handle_t bus1 = open_bus(I2C_NUM_0, GPIO_NUM_19, GPIO_NUM_21);   // wrist IMU
     i2c_master_bus_handle_t bus2 = open_bus(I2C_NUM_1, GPIO_NUM_22, GPIO_NUM_23);   // upper-arm IMU + pulse sensor
@@ -214,6 +231,7 @@ void app_main(void) {
     imu_q = xQueueCreate(64, sizeof(imu_record_t));
     ppg_q = xQueueCreate(16, sizeof(ppg_record_t));
     configASSERT(imu_q && ppg_q);
+    ble_link_start(ARM_ID == 0 ? "arm-0" : "arm-1");
     xTaskCreatePinnedToCore(sample_task, "sample", 4096, NULL, 10, NULL, 1);
 
     // // Take results out of the queues and check the timing
