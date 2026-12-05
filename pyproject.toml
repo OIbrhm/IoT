@@ -13,6 +13,7 @@ dependencies = [
     "opencv-contrib-python",   # NOT opencv-python: mediapipe requires contrib; both provide cv2 and clash
     "mediapipe",
     "pyserial>=3.5",
+    "bleak>=3.1.0",
 ]
 
 [dependency-groups]
