@@ -1,0 +1,23 @@
+# The database for recorded sessions (ADR-010): PostgreSQL with the TimescaleDB extension.
+#
+#   docker compose up -d      start it (in the background)
+#   docker compose stop       stop it (the data is kept)
+#   docker compose down -v    delete it AND all its data
+#
+# The password comes from .env (git-ignored). Copy .env.example to .env first.
+
+services:
+  db:
+    image: timescale/timescaledb:2.32.2-pg17   # pinned: same version every time
+    environment:
+      POSTGRES_USER: curl
+      POSTGRES_DB: curlbands
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"   # this laptop only, never the network
+    volumes:
+      - dbdata:/var/lib/postgresql/data   # the data lives here, outside the container
+    restart: unless-stopped
+
+volumes:
+  dbdata:

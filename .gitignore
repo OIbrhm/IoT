@@ -32,6 +32,7 @@ firmware/dependencies.lock
 # --- Secrets / local config ---
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 .claude/settings.local.json

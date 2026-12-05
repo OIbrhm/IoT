@@ -181,3 +181,12 @@ Fixes (planned 5 Dec): keep each sensor's reading with a valid flag; 5 ms read l
 - Upper-arm IMU glitched at 43.8 s: 3 bad reads, 1 automatic reset, 53 readings (0.53 s) invalid, then normal. Second upper-arm glitch in two sessions: its wiring needs securing.
 - PPG with a finger on: IR rose to about 129 000 counts (about 840 with no finger).
 - After pressing EN (reset), the laptop reconnected over the encrypted link with no passkey: the bond survives a reset.
+
+### Storage (5 Dec, ADR-010)
+
+- TimescaleDB 2.32.2 on PostgreSQL 17, in Docker (`compose.yaml`, image pinned). Port bound to 127.0.0.1 only; password in git-ignored `.env`.
+- Tables: `sessions` (one row per recording, meta.json kept as JSONB), and hypertables `imu`, `ppg`, `status` (one row per reading), chunked by day. View `imu_si` converts raw counts to g and °/s.
+- Raw sensor counts are stored (smallint), not converted floats: lossless and half the size; conversion lives in one view.
+- Each row keeps the board clock (`t_us`, used for analysis) and a wall-clock `time` (for queries and dashboards). `time` = board clock + an offset per arm and per run between restarts. The offset is the smallest (arrival − board time) in the run: the least-delayed frame best shows the true offset, because Bluetooth only ever adds delay.
+- Loading uses PostgreSQL COPY inside one transaction (all or nothing). Storing a session again replaces it. After loading, row counts are checked against the Parquet files.
+- Measured: s01 (12 000 IMU, 23 929 PPG, 120 status rows) and s02 (6 040, 12 042, 60) stored with counts matching Parquet; both together load in about 1 s. s00 is frame format 1 and is skipped.
