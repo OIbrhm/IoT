@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "C:/Users/OIbrh/Documents/Projects/IoT/firmware"
+    "cmake.sourceDirectory": "C:/Users/OIbrh/Documents/Projects/IoT/firmware",
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/firmware/build/compile_commands.json"
 }
