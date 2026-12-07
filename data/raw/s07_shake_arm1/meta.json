@@ -1,0 +1,33 @@
+{
+  "session": "s07_shake_arm1",
+  "format_version": 3,
+  "source": "ble arm-1",
+  "started_unix_s": 1796596908.426592,
+  "started_perf_s": 39222.1987896,
+  "accel_lsb_per_g": 8192.0,
+  "gyro_lsb_per_dps": 32.8,
+  "imu_rate_hz_nominal": 100,
+  "ppg_rate_hz_nominal": 200,
+  "summary": {
+    "session": "s07_shake_arm1",
+    "restarts": 0,
+    "bad_frames": 0,
+    "imu_samples": 2504,
+    "imu_rate_esp_clock": 100.0,
+    "imu_gap_min_us": 9978,
+    "imu_gap_max_us": 10596,
+    "upper_invalid_pct": 0.0,
+    "wrist_invalid_pct": 0.0,
+    "recorded_s": 25.007406400000036,
+    "esp_clock_error_ppm": -296.1682583778602,
+    "arm1_status_frames": 25,
+    "arm1_status_lost": 0,
+    "arm1_status_lost_pct": 0.0,
+    "arm1_imu_frames": 626,
+    "arm1_imu_lost": 0,
+    "arm1_imu_lost_pct": 0.0,
+    "board_bad_reads": 0,
+    "board_dropped": 0,
+    "board_sensor_resets": 0
+  }
+}

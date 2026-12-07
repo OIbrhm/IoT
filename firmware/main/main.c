@@ -9,11 +9,15 @@
 #include <stdio.h>
 #include <string.h>
 # include "ble_link.h"
+#include "emg.h"
+#include "espnow_link.h"
 
 static const char *TAG = "main";
 
 
-#define ARM_ID 0           // 0 = right arm (Main), 1 = left arm (other)
+static uint8_t arm_id;     // 0 = right arm (main), 1 = left arm; found from the MAC address at start
+#define HAS_PPG (arm_id == 0)  // only the right arm has a pulse sensor (the other was damaged)
+#define HAS_EMG (arm_id == 0)  // and the only EMG sensor
 #define IMU_PER_FRAME 4    // 4 readings => one frame every 40 ms
 #define MAX_FRAME 256      // bytes
 
@@ -22,7 +26,7 @@ static const char *TAG = "main";
 
 #define USB_MIN_GAP_US 1000000  /// at most one USB frame every 1 s; set to 0 to send all (needed for record_usb)
 
-enum { FRAME_IMU = 1, FRAME_PPG = 2, FRAME_STATUS = 3 };
+enum { FRAME_IMU = 1, FRAME_PPG = 2, FRAME_STATUS = 3, FRAME_EMG_RAW = 4, FRAME_EMG_ENV = 5, FRAME_SYNC = 6};
 enum { UPPER_OK = 1 << 0, WRIST_OK = 1 << 1 };   // bits of imu_record_t.flags
 
 // One motion reading: both IMUs, with the time it was taken.
@@ -48,7 +52,7 @@ typedef struct {
 } sensor_t;
 
 static sensor_t upper, wrist, ppg;
-static QueueHandle_t imu_q, ppg_q;
+static QueueHandle_t imu_q, ppg_q, emg_q;
 static volatile uint32_t bad_reads, dropped, resets;
 
 // Read one IMU. If it keeps failing, it was probably reset by a power glitch:
@@ -136,7 +140,7 @@ static void sample_task(void *arg) {
         if (read_imu(&wrist, &r.wrist, r.t_us)) r.flags |= WRIST_OK;
         if (xQueueSend(imu_q, &r, 0) != pdTRUE) dropped++;    // sent even if a sensor failed
 
-        if (++tick % 5 == 0) {                       // pulse sensor every 50 ms
+        if (HAS_PPG && ++tick % 5 == 0) {            // pulse sensor every 50 ms
             ppg_record_t p = {.t_us = esp_timer_get_time()};
             if (read_ppg(&ppg, &p, p.t_us) && xQueueSend(ppg_q, &p, 0) != pdTRUE) dropped++;
         }
@@ -167,7 +171,7 @@ static size_t put_u32(uint8_t *b, size_t i, uint32_t v) {
 // Every frame starts with: type, arm, sequence number, sample count (5 bytes)
 static size_t put_header(uint8_t *b, uint8_t type, uint16_t seq, uint8_t count) {
     size_t i = put_u8(b, 0, type);
-    i = put_u8(b, i, ARM_ID);
+    i = put_u8(b, i, arm_id);
     i = put_u16(b, i, seq);
     return put_u8(b, i, count);
 }
@@ -202,11 +206,15 @@ static void send_usb(const uint8_t *b, size_t len) {
     fwrite(line, 1, j, stdout);
 }
 
-// Send over Bluetooth when a laptop is listening; otherwise over USB, thinned out.
+// The left band sends every frame to the right band over ESP-NOW. The right band sends
+// to the laptop over Bluetooth when it is listening. Otherwise (and always on the left
+// band, for checking) a thinned-out copy goes to USB.
 static void send_frame(const uint8_t *b, size_t len) {
     static int64_t last_usb;   // when we last sent a frame over USB (static: kept between calls)
-    if (ble_link_ready()) {
-        ble_link_send(b, len);
+    if (arm_id == 1) {
+        espnow_link_send(b, len);
+    } else if (ble_link_ready()) {
+        if (!ble_link_send(b, len)) dropped++;   // Bluetooth had no free buffer: the frame is lost
         return;
     }
     int64_t now = esp_timer_get_time();
@@ -216,13 +224,25 @@ static void send_frame(const uint8_t *b, size_t len) {
     }
 }
 
+// Read 50 ms blocks of EMG and pass them to the sender
+static void emg_task(void *arg) {
+    emg_block_t b;
+    while (1) {
+        if (emg_read_block(&b) && xQueueSend(emg_q, &b, 0) != pdTRUE) dropped++;
+    }
+}
+
 void app_main(void) {
+    int arm = espnow_link_arm();
+    if (arm < 0) return;   // a board we don't know: the reason is in the log
+    arm_id = arm;
+
     i2c_master_bus_handle_t bus1 = open_bus(I2C_NUM_0, GPIO_NUM_19, GPIO_NUM_21);   // wrist IMU
     i2c_master_bus_handle_t bus2 = open_bus(I2C_NUM_1, GPIO_NUM_22, GPIO_NUM_23);   // upper-arm IMU + pulse sensor
 
     bool ok = find_imu("wrist", bus1, &wrist.dev);
     ok = find_imu("upper", bus2, &upper.dev) && ok;
-    ok = (max30102_init(bus2, &ppg.dev) == ESP_OK) && ok;
+    if (HAS_PPG) ok = (max30102_init(bus2, &ppg.dev) == ESP_OK) && ok;
     if (!ok) {
         ESP_LOGE(TAG, "A sensor is missing: stopping");
         return;
@@ -231,8 +251,15 @@ void app_main(void) {
     imu_q = xQueueCreate(64, sizeof(imu_record_t));
     ppg_q = xQueueCreate(16, sizeof(ppg_record_t));
     configASSERT(imu_q && ppg_q);
-    ble_link_start(ARM_ID == 0 ? "arm-0" : "arm-1");
+    if (arm_id == 0) ble_link_start("arm-0");   // only the right band talks to the laptop
+    if (espnow_link_start(arm_id) != ESP_OK) ESP_LOGE(TAG, "ESP-NOW did not start: the bands can't talk");
     xTaskCreatePinnedToCore(sample_task, "sample", 4096, NULL, 10, NULL, 1);
+
+    emg_q = xQueueCreate(8, sizeof(emg_block_t));
+    configASSERT(emg_q);
+    if (!HAS_EMG) ESP_LOGI(TAG, "no EMG on this arm");
+    else if (emg_start() == ESP_OK) xTaskCreatePinnedToCore(emg_task, "emg", 4096, NULL, 9, NULL, 1);
+    else ESP_LOGE(TAG, "EMG did not start: carrying on without it");
 
     // // Take results out of the queues and check the timing
     // imu_record_t r;
@@ -270,7 +297,7 @@ void app_main(void) {
 
     // Take readings out of the queues, pack them into frames, and send them
     uint8_t imu_buf[MAX_FRAME], buf[MAX_FRAME];
-    uint16_t imu_seq = 0, ppg_seq = 0, status_seq = 0;
+    uint16_t imu_seq = 0, ppg_seq = 0, status_seq = 0, raw_seq = 0, env_seq = 0, sync_seq = 0;
     size_t imu_len = 0;
     int imu_n = 0;
     int64_t last_status = 0;
@@ -301,12 +328,42 @@ void app_main(void) {
             send_frame(buf, len);
         }
 
+        emg_block_t e;
+        while (xQueueReceive(emg_q, &e, 0) == pdTRUE) {
+            size_t len = put_header(buf, FRAME_EMG_RAW, raw_seq++, EMG_RAW_PER_BLOCK);
+            len = put_u32(buf, len, (uint32_t)e.t_raw_us);
+            for (int i = 0; i < EMG_RAW_PER_BLOCK; i++) len = put_u16(buf, len, e.raw[i]);
+            send_frame(buf, len);
+            if (e.n_env > 0) {
+                len = put_header(buf, FRAME_EMG_ENV, env_seq++, e.n_env);
+                len = put_u32(buf, len, (uint32_t)e.t_env_us);
+                for (int i = 0; i < e.n_env; i++) len = put_u16(buf, len, e.env[i]);
+                send_frame(buf, len);
+            }
+        }
+
+        // Frames from the left band: pass them on unchanged (they already say arm 1).
+        // Its status frames carry the time they were sent, on its clock. Add when each one
+        // arrived, on our clock: these pairs let the laptop line up the two clocks.
+        size_t n;
+        int64_t t_rx;
+        while ((n = espnow_link_receive(buf, sizeof buf, &t_rx)) > 0) {
+            send_frame(buf, n);
+            if (buf[0] == FRAME_STATUS && n >= 9) {
+                uint32_t t_tx = buf[5] | buf[6] << 8 | buf[7] << 16 | (uint32_t)buf[8] << 24;
+                size_t len = put_header(buf, FRAME_SYNC, sync_seq++, 1);
+                len = put_u32(buf, len, (uint32_t)t_rx);   // arrived (our clock)
+                len = put_u32(buf, len, t_tx);             // sent (left band's clock)
+                send_frame(buf, len);
+            }
+        }
+
         int64_t now = esp_timer_get_time();
         if (now - last_status >= 1000000) {                  // once a second
             size_t len = put_header(buf, FRAME_STATUS, status_seq++, 0);
             len = put_u32(buf, len, (uint32_t)now);
             len = put_u32(buf, len, bad_reads);
-            len = put_u32(buf, len, dropped);
+            len = put_u32(buf, len, dropped + emg_overflows() + espnow_link_failed());   // queues full, ADC buffer full, ESP-NOW not delivered
             len = put_u32(buf, len, resets);
             send_frame(buf, len);
             last_status = now;

@@ -1,0 +1,15 @@
+{
+  "session": "s00_usb_test",
+  "format_version": 2,
+  "source": "usb COM5",
+  "started_unix_s": 1796495936.3045087,
+  "accel_lsb_per_g": 8192.0,
+  "gyro_lsb_per_dps": 32.8,
+  "imu_rate_hz_nominal": 100,
+  "ppg_rate_hz_nominal": 200,
+  "summary": {
+    "session": "s00_usb_test",
+    "restarts": 0,
+    "bad_frames": 0
+  }
+}

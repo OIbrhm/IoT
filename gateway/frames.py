@@ -2,7 +2,7 @@
 
 Every frame starts with the same 5-byte header, lowest byte first (little-endian):
 
-    type  u8    1 = IMU, 2 = PPG, 3 = status
+    type  u8    1 = IMU, 2 = PPG, 3 = status, 4/5 = EMG RAW/ENV, 6 = clock sync
     arm   u8    0 = right (master), 1 = left (follower)
     seq   u16   counts up by 1 per frame of this type, wraps 65535 -> 0
     count u8    how many samples follow
@@ -13,8 +13,13 @@ Then, by type:
             flags: bit 0 = upper reading valid, bit 1 = wrist reading valid (invalid = sent as 0)
     PPG     t_us u32 (when the batch was collected), then count x (red u24, ir u24)
     status  t_us u32, bad_reads u32, dropped u32, sensor resets u32
+    EMG RAW t_us u32 (newest sample), then count x u16 ADC counts, 1 kHz (MyoWare RAW)
+    EMG ENV t_us u32 (newest sample), then count x u16 ADC counts, 200 Hz (MyoWare ENV)
+    sync    t_us u32 (when a status frame from arm 1 reached arm 0, on arm 0's clock),
+            peer_t_us u32 (when arm 1 sent it, on arm 1's clock). Made by arm 0; count = 1.
 
-This is format version 2 (ADR-014). Version 1 had no flags byte and no resets count.
+This is format version 4 (ADR-014). Version 4 added the sync frame (type 6); version 3 the
+two EMG frames (types 4 and 5); version 2 the IMU flags byte and the resets count.
 
 t_us is the ESP32 clock in microseconds, cut to 32 bits, so it wraps every ~71.6 minutes.
 """
@@ -27,9 +32,13 @@ from dataclasses import dataclass
 FRAME_IMU = 1
 FRAME_PPG = 2
 FRAME_STATUS = 3
+FRAME_EMG_RAW = 4
+FRAME_EMG_ENV = 5
+FRAME_SYNC = 6
+BATCH_TYPES = (FRAME_PPG, FRAME_EMG_RAW, FRAME_EMG_ENV)  # stamped once per batch
 
 HEADER = struct.Struct("<BBHB")
-FORMAT_VERSION = 2
+FORMAT_VERSION = 4
 
 IMU_SAMPLE = struct.Struct("<IB12h")
 UPPER_OK = 1 << 0
@@ -37,6 +46,8 @@ WRIST_OK = 1 << 1
 PPG_SAMPLE_BYTES = 6
 U32 = struct.Struct("<I")
 STATUS = struct.Struct("<IIII")  # t_us, bad_reads, dropped, resets
+SYNC = struct.Struct("<II")  # t_us (arm 0 clock, arrival), peer_t_us (arm 1 clock, sent)
+EMG_SAMPLE_BYTES = 2
 
 IMU_AXES = ("ax", "ay", "az", "gx", "gy", "gz")
 IMU_COLUMNS = tuple(f"{site}_{axis}" for site in ("upper", "wrist") for axis in IMU_AXES)
@@ -101,6 +112,17 @@ def decode(data: bytes) -> Frame:
         _check_length(body, STATUS.size)
         t_us, bad, dropped, resets = STATUS.unpack_from(body)
         rows = [{"t_us": t_us, "bad_reads": bad, "dropped": dropped, "resets": resets}]
+    elif ftype in (FRAME_EMG_RAW, FRAME_EMG_ENV):
+        _check_length(body, U32.size + count * EMG_SAMPLE_BYTES)
+        (t_batch,) = U32.unpack_from(body)
+        values = struct.unpack_from(f"<{count}H", body, U32.size)
+        rows = [
+            {"t_batch_us": t_batch, "idx": i, "n": count, "adc": v} for i, v in enumerate(values)
+        ]
+    elif ftype == FRAME_SYNC:
+        _check_length(body, SYNC.size)
+        t_us, peer_t_us = SYNC.unpack_from(body)
+        rows = [{"t_us": t_us, "peer_t_us": peer_t_us}]
     else:
         raise FrameError(f"unknown frame type {ftype}")
 

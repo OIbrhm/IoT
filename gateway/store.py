@@ -32,6 +32,9 @@ IMU_COLUMNS = [
     "wrist_ax", "wrist_ay", "wrist_az", "wrist_gx", "wrist_gy", "wrist_gz", "host_t",
 ]  # fmt: skip
 PPG_COLUMNS = ["time", "session_id", "arm", "t_us", "seq", "red", "ir", "host_t"]
+EMG_COLUMNS = ["time", "session_id", "arm", "t_us", "seq", "adc", "host_t"]
+EMG_PERIOD_US = {"emg_raw": 1_000, "emg_env": 5_000}  # 1 kHz and 200 Hz
+SYNC_COLUMNS = ["time", "session_id", "arm", "t_us", "seq", "peer_t_us", "host_t"]
 STATUS_COLUMNS = [
     "time", "session_id", "arm", "t_us", "seq", "bad_reads", "dropped", "resets", "host_t",
 ]  # fmt: skip
@@ -83,10 +86,10 @@ def wall_clock(df: pd.DataFrame, start_unix: float, start_perf: float | None) ->
     return pd.Series(pd.to_datetime(out, unit="s", utc=True), index=df.index)
 
 
-def ppg_sample_times(df: pd.DataFrame) -> pd.Series:
-    """Board time of each pulse sample. A batch is stamped when it is read; its last sample
-    is the newest, and the ones before it are one sample period (5 ms) apart."""
-    return df["t_batch_us"] - (df["n"] - 1 - df["idx"]) * PPG_PERIOD_US
+def batch_sample_times(df: pd.DataFrame, period_us: int = PPG_PERIOD_US) -> pd.Series:
+    """Board time of each sample in a batch (pulse or EMG). The batch is stamped with its
+    newest sample's time, and the ones before it are one sample period apart."""
+    return df["t_batch_us"] - (df["n"] - 1 - df["idx"]) * period_us
 
 
 def copy_in(cur: psycopg.Cursor, table: str, df: pd.DataFrame, columns: list[str]) -> None:
@@ -111,10 +114,17 @@ def store(conn: psycopg.Connection, folder: Path) -> dict[str, int]:
         tables["imu"] = (imu, IMU_COLUMNS)
     if (folder / "ppg.parquet").exists():
         ppg = pd.read_parquet(folder / "ppg.parquet")
-        ppg["t_us"] = ppg_sample_times(ppg)
+        ppg["t_us"] = batch_sample_times(ppg)
         tables["ppg"] = (ppg, PPG_COLUMNS)
+    for name, period in EMG_PERIOD_US.items():
+        if (folder / f"{name}.parquet").exists():
+            emg = pd.read_parquet(folder / f"{name}.parquet")
+            emg["t_us"] = batch_sample_times(emg, period)
+            tables[name] = (emg, EMG_COLUMNS)
     if (folder / "status.parquet").exists():
         tables["status"] = (pd.read_parquet(folder / "status.parquet"), STATUS_COLUMNS)
+    if (folder / "sync.parquet").exists():
+        tables["sync"] = (pd.read_parquet(folder / "sync.parquet"), SYNC_COLUMNS)
 
     with conn.transaction(), conn.cursor() as cur:  # all or nothing
         cur.execute("DELETE FROM sessions WHERE session_id = %s", (sid,))  # also clears its rows
@@ -160,8 +170,8 @@ def main() -> None:
     with connect() as conn:
         for folder in folders:
             meta = json.loads((folder / "meta.json").read_text())
-            if meta.get("format_version") != 2:
-                print(f"{folder.name}: skipped (frame format {meta.get('format_version')}, not 2)")
+            if meta.get("format_version") not in (2, 3, 4):
+                print(f"{folder.name}: skipped (frame format {meta.get('format_version')})")
                 continue
             try:
                 counts = store(conn, folder)

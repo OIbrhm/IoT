@@ -190,3 +190,74 @@ Fixes (planned 5 Dec): keep each sensor's reading with a valid flag; 5 ms read l
 - Each row keeps the board clock (`t_us`, used for analysis) and a wall-clock `time` (for queries and dashboards). `time` = board clock + an offset per arm and per run between restarts. The offset is the smallest (arrival − board time) in the run: the least-delayed frame best shows the true offset, because Bluetooth only ever adds delay.
 - Loading uses PostgreSQL COPY inside one transaction (all or nothing). Storing a session again replaces it. After loading, row counts are checked against the Parquet files.
 - Measured: s01 (12 000 IMU, 23 929 PPG, 120 status rows) and s02 (6 040, 12 042, 60) stored with counts matching Parquet; both together load in about 1 s. s00 is frame format 1 and is skipped.
+
+### EMG (5 Dec, MyoWare 2.0; facts from the official Quick Start and Advanced Guide)
+
+- Sensor: supply 2.27–5.47 V (run at 3.3 V from the ESP32). Gain ×200 for RAW/RECT; ENV gain = 200 × R/1 kΩ (GAIN screw, left at default). Band-pass 20.8–498.4 Hz (first-order each side); envelope 3.6 Hz first-order. CMRR 140 dB. RAW centred at Vs/2. Surface EMG is 0–10 mV, 10–500 Hz.
+- Electrodes (bipolar): MID on the middle of the biceps belly, END 1–3 cm along the fibres, REF on a neutral spot (bony elbow). Clean skin with alcohol, snap electrodes on before sticking. Single-use.
+- Safety: laptop off mains (or USB isolator) whenever electrodes are on; desktop always needs an isolator. Our band runs on battery and streams over Bluetooth.
+- Acquisition: ADC1 only (ADC2 is shared with the radio). RAW on GPIO34 (ADC1 ch6), ENV on GPIO35 (ch7), 12 dB attenuation, 12-bit. Continuous (DMA) mode at 20 kHz total (the chip's minimum), so 10 kHz per pin; averaged ×10 to RAW 1 kHz (above Nyquist for 500 Hz) and ×50 to ENV 200 Hz. Averaging also acts as an extra low-pass (boxcar) filter before downsampling.
+- Frames (format v3): EMG RAW (type 4) = 50 samples per 50 ms (109 bytes); EMG ENV (type 5) ≈ 10 samples per 50 ms. Each stamped with its newest sample's board time.
+- Why RAW too: own envelope (rectify + chosen low-pass) instead of the sensor's fixed 3.6 Hz one; fatigue via the falling median frequency; a check on ENV saturation.
+- To check: the ESP32's usable input range at 12 dB (the top few hundred mV of 3.3 V are not reliable); the real ADC rate (measure like the PPG's 199.4 Hz).
+- Ethics: the coursework outline requires speaking to the module leader before work with human participants or their sensitive data (self-experimentation with EMG/PPG).
+
+### Session s03_emg_idle (6 Dec, 35 s, Bluetooth, EMG wired but no electrodes)
+
+- All five streams at once over Bluetooth, 0 lost frames (875 IMU, 701 PPG, 701 EMG RAW, 701 EMG ENV, 35 status), 0 bad reads, 0 dropped, 0 ADC overflows. About 86 notifications/s with no loss, so the NimBLE buffer limit was not hit.
+- Measured rates on the board clock: IMU 100.000 Hz (gaps 9 985–10 017 µs: adding EMG did not disturb IMU timing), PPG 199.34 Hz, EMG RAW 1000.001 Hz, ENV 200.000 Hz (exactly 10 per frame in all 701 frames). The ADC's real rate matches the 20 kHz setting.
+- Idle levels with nothing on the skin: RAW mean 2015 counts (mid-scale, as expected for Vs/2), SD 14 counts; ENV about 276 counts.
+- The test actions are visible in the data: upper IMU shaken at 10–15 s (peak 467 °/s), wrist IMU at 16–20 s (534 °/s), finger on the pulse sensor at 21–28 s (IR 640 → 121 000 counts). Idle gyro noise ≈ 3 °/s peak.
+- While the wrist was shaken, EMG RAW SD rose to 39 and ENV to 962 with no electrodes on: moving cables and floating inputs pick up interference (motion artefact). Afterwards the baseline settled higher (RAW 2076, ENV 400) and stayed there. Implications: electrodes must always be on during recording, and cables need strain relief.
+- RAW at rest is mostly two steady tones at about 203 Hz and 399 Hz (64% of RAW power in the first 15 s); 50 Hz mains is only 0.1% (laptop on USB). Source not yet known (candidates: another part on the shared 3.3 V supply, such as the pulse sensor's LED pulses, or the radio). Check with electrodes on; narrow fixed tones can be notched out in analysis.
+
+### Session s04_emg_squeeze (6 Dec, 60 s, Bluetooth, electrodes on the biceps, laptop off mains)
+
+- Protocol: arm still, rest about 10 s, then squeeze (isometric biceps contraction) about 5 s, repeated. Electrodes MID on the biceps belly, END along the fibres, REF on the elbow.
+- Link: 0 lost frames of 1 501 IMU, 1 200 PPG, 1 200 EMG RAW, 1 200 ENV and 60 status. EMG RAW 1000.000 Hz, ENV 200.000 Hz, IMU 100.000 Hz. Stored in TimescaleDB (60 000 RAW and 12 000 ENV rows).
+- Contractions found from ENV crossing 500 counts: 6.2–11.0 s, 20.7–27.8 s, 40.3–45.5 s, a short one at 50.9–51.9 s, and 55.4 s to the end. A single threshold "chatters" at the edges (several crossings within 0.5 s), so onset detection needs hysteresis or smoothing.
+- Rest vs contraction: RAW SD 5–6 counts at rest vs 210–420 during contraction (signal-to-noise about 33 dB). ENV about 80 counts at rest.
+- With electrodes on, the rest noise is lower than with nothing connected (SD 5.7 vs 14). The ~203/399 Hz tones are still there at rest (16% of the small rest power) but under 0.3% during contraction, so they don't affect muscle measurements. Mains 50 Hz: 0.6% at rest, about 2% during contraction.
+- RAW median frequency during contraction: 77–79 Hz, in the normal range for surface EMG of the biceps. This is the baseline for fatigue (median frequency falls as a muscle tires).
+- **ENV saturates:** it sits flat at 3 840–3 856 counts during every hard squeeze, so the effort level above that is lost. RAW stays mostly in range (one sample of 60 000 hit 0). Fix: turn the MyoWare GAIN screw anticlockwise (ENV gain = 200 × R / 1 kΩ; RAW gain is fixed at 200) until a maximum squeeze peaks at about 70% of range. A maximum squeeze (MVC, maximum voluntary contraction) can then be the reference for expressing curl effort as %MVC.
+- The arm barely moved: upper IMU peaks of 30–50 °/s only at the start and end of each squeeze, while EMG stays high for the whole squeeze. EMG measures muscle effort that the IMUs cannot see (an isometric hold has no motion).
+- Pulse sensor: **not on the arm in this session**, so it says nothing about the biceps. Its IR level still fell about 2.4% in each squeeze (correlation −0.77 with ENV), most likely the squeeze moving or pressing on the sensor. Lesson: pressure and movement alone shift the PPG level as much as a contraction might, so the PPG → activation test needs the isometric holds (no movement) to tell the two apart.
+
+### Hardware change (6 Dec)
+
+- The second MAX30102 was damaged. Arm 0 (right) keeps the PPG and the EMG; arm 1 (left) has two IMUs only. No effect on faults #1–#5 (IMU-based) or the PPG → EMG activation model (both sensors on arm 0). Recorded in ADR-015.
+
+### Board 2 bring-up (6 Dec)
+
+- Boards: board 1 = arm 0 (right), COM5, MAC 6c:c8:40:35:27:30. Board 2 = arm 1 (left), COM4, MAC 6c:c8:40:35:01:94 (ESP-NOW peers are addressed by MAC).
+- Same firmware on both; `ARM_ID` picks the arm, and `HAS_PPG`/`HAS_EMG` (true on arm 0 only) make the pulse sensor and EMG optional, so board 2 doesn't stop at boot without them.
+- I2C scan on board 2: one IMU at 0x68 on each bus, no 0x57 (expected). IMU test: both found, steady readings.
+- s05_board2_usb (30 s over USB, every frame): IMU 3 004 readings at 100.000 Hz, gaps 9 990–10 010 µs, 0 lost of 751 IMU and 30 status frames, 0 bad reads.
+- s06_board1_check (15 s, Bluetooth): board 1 unchanged after the edit: IMU 100 Hz, PPG 199.4 Hz, EMG 1000/200 Hz, 0 lost.
+- **Accelerometer offsets:** at rest, |a| should be 1 g. Board 1: upper 0.896 g, wrist 0.996 g. Board 2: upper 1.029 g, wrist 0.866 g. Two of four sensors read 10–13% low, a typical factory offset for these MPU6050 modules. The error depends on orientation: board 1's upper IMU read 1.003 g in s03 but 0.896 g in s04, lying at a different angle. That is the sign of a per-axis offset/scale error, not a single gain error. Tilt from the accelerometer would be wrong by several degrees, so each IMU needs an accelerometer calibration (still in several orientations) before the angle-based fault rules. Gyro bias at rest is up to 2.3 °/s per axis, removed by averaging a still period at the start of each session.
+- Shake tests (s07_shake_arm0, s07_shake_arm1, checked with `gateway/check_shake.py`): every IMU responds, upper/wrist labels correct on both boards, 0 lost. A hard shake reached about 1 060 °/s, past the ±1 000 °/s gyro range (curls stay well inside it).
+
+### ESP-NOW between the bands (6 Dec)
+
+- Design: the left band (arm 1) sends every frame to the right band (arm 0) over ESP-NOW (unicast, Wi-Fi channel 1, station mode, never joins a network). The right band forwards them over Bluetooth unchanged. Frames already carry the arm number and per-arm sequence numbers, so the gateway needed no protocol change. Arm 1 runs no Bluetooth.
+- One firmware for both boards: each board finds its arm from its factory Wi-Fi MAC address (table in `espnow_link.c`), so `ARM_ID` no longer has to be edited before flashing, which removed the risk of flashing the wrong arm number. An unknown board stops with its MAC in the log.
+- Wi-Fi plus Bluetooth made the program 1.01 MB, over the default 1 MB app partition. Switched to ESP-IDF's "single app, large" table (1.5 MB, 31% free); the settings area (NVS) stays at the same address, so the Bluetooth bond survived.
+- First 60 s run: 3.1% of frames lost on **both** arms (identical counts, same 170 ms worst gap), so the loss was on the Bluetooth link, not ESP-NOW. Cause: NimBLE had 12 send buffers; with about 112 notifications/s (up from 86) and the radio shared with Wi-Fi (coexistence time-slicing), bursts ran out of buffers, and `ble_link_send` failures were silently ignored. Fix: 48 buffers (`CONFIG_BT_NIMBLE_MSYS_1_BLOCK_COUNT`, about 9 KB of RAM), and failed sends now count in "dropped".
+- After the fix: s08_espnow_test (60 s) and **s09_espnow_3min (180 s): 0 lost of about 20 000 frames** (arm 0: 4 526 IMU, 3 621 PPG, 3 621 EMG RAW, 3 621 ENV, 179 status; arm 1: 4 527 IMU, 181 status). Worst IMU gaps 10.04 ms (arm 0) and 10.01 ms (arm 1). Both arms 100.000 Hz.
+- Arm 1's "dropped" counter showed 509 frames sent before arm 0 was running (while it was being flashed); it didn't grow during recording. Start-up order matters: start the right band first, or ignore early losses.
+- Encryption: ESP-NOW with a primary master key (PMK, protects the local key) and a per-peer local master key (LMK, encrypts each frame with AES-CCMP). Keys are 16 random bytes each, in a git-ignored `secrets.h` (template: `secrets.example.h`), the same way the database password is kept out of git.
+- Security tests (board 2 deliberately mis-built, 15 s each): wrong LMK: 0 of its frames accepted. No encryption (correct MAC, plain frames, i.e. a forged sender): 0 accepted. Arm 0's own streams were unaffected both times. Restored build: arm 1 back, 0 lost.
+- Limits for the report: keys are fixed at build time (no key rotation); a stolen board gives up the keys (flash encryption is not enabled); replaying captured frames was not tested.
+- Gateway: summaries are now per arm (each board has its own clock), e.g. `arm1_imu_rate_esp_clock`; the live line shows each arm.
+
+### Clock sync (6 Dec, ADR-016)
+
+- Method: arm 1 stamps each status frame (1 per second) with its send time; arm 0 stamps its arrival in the ESP-NOW receive callback and sends both in a sync frame (type 6, format v4). The laptop keeps the least-delayed pair per 10 s window and fits arm 0 time = arm 1 time + offset + drift × arm 1 time (`gateway/clock_sync.py`, 3 tests).
+- s10_sync_check (183 s, both arms): 0 lost, 0 dropped, 183 sync pairs. Drift between the two boards −3.5 ppm (0.21 ms per minute). Fit spread 61 µs rms; typical extra delay of a pair above the line 1.1 ms.
+- The board-vs-laptop "clock error" figures from earlier sessions (−187, +191, −464, +548 ppm) were noise from Bluetooth arrival jitter: board-to-board over ESP-NOW the drift is only a few ppm.
+- Laptop-arrival alignment (anchoring each arm to its own least-delayed Bluetooth arrival) differed from the ESP-NOW fit by 5.35 ms in s10, and can't follow drift. Physical check still to do: tap test (both bands tapped together; `clock_sync --taps`).
+- A first attempt showed a 54 s stall with nothing arriving from either arm (no lost sequence numbers, no restart). Board 1's log showed NimBLE printing three "info" lines per notification (~110/s), more than the 115 200-baud console can carry, which can block the sender. NimBLE logging set to warnings; the 183 s run afterwards was clean. The stall's cause is not fully proven (a Windows Bluetooth pause is also possible).
+- Limitation: the smallest one-way ESP-NOW delay stays in the offset (one-way messages can't measure it); it is well under 1 ms, under a tenth of the 10 ms IMU period.
+- s11_shake_both (7 Dec, after rehousing): 0 lost on both arms; drift −3.1 ppm, spread 16 µs. Board counters in the summary now count only what happened during the recording (they run from power-on).
+- **Tap test s12 (7 Dec): the method was too coarse, not the sync.** 15 taps; synced median |difference| 6.4 ms (worst 26 ms), laptop-only 10.8 ms. The sync fit itself was tight (spread 10 µs, drift −2.0 ppm). The cause: a tap lasts less than one 10 ms reading (one reading at 4–6 g, its neighbours near 1 g), and the two boards read about 4 ms out of step, so a tap's time is only known to about ±5 ms. Interpolating a peak needs a peak spread over several readings. The wrist IMUs (on cables) didn't feel the taps at all.
+- Fix, as the spec says: **cross-correlation of smooth motion**. With the housings taped together, every point of the rigid pair turns at the same angular velocity, so both upper gyros see the same smooth turn-rate curve. `clock_sync --motion` cross-correlates it on a 1 ms grid in 5 s windows, with a parabola on the correlation peak; on simulated data with the arms reading 4 ms apart it recovers a known lag to about 20 µs (3 tests). Re-test recording to do.

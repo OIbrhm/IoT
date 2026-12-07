@@ -1,0 +1,33 @@
+{
+  "session": "s05_board2_usb",
+  "format_version": 3,
+  "source": "usb COM4",
+  "started_unix_s": 1796583010.0940807,
+  "started_perf_s": 25323.867621,
+  "accel_lsb_per_g": 8192.0,
+  "gyro_lsb_per_dps": 32.8,
+  "imu_rate_hz_nominal": 100,
+  "ppg_rate_hz_nominal": 200,
+  "summary": {
+    "session": "s05_board2_usb",
+    "restarts": 0,
+    "bad_frames": 0,
+    "imu_samples": 3004,
+    "imu_rate_esp_clock": 100.0,
+    "imu_gap_min_us": 9990,
+    "imu_gap_max_us": 10010,
+    "upper_invalid_pct": 0.0,
+    "wrist_invalid_pct": 0.0,
+    "recorded_s": 30.000472499999887,
+    "esp_clock_error_ppm": -15.749751937632617,
+    "arm1_imu_frames": 751,
+    "arm1_imu_lost": 0,
+    "arm1_imu_lost_pct": 0.0,
+    "arm1_status_frames": 30,
+    "arm1_status_lost": 0,
+    "arm1_status_lost_pct": 0.0,
+    "board_bad_reads": 0,
+    "board_dropped": 0,
+    "board_sensor_resets": 0
+  }
+}

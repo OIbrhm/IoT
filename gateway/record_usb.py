@@ -36,15 +36,27 @@ def open_port(port: str, baud: int) -> serial.Serial:
 
 
 def print_summary(s: dict) -> None:
+    """One line: time, then each arm's rates, then losses and board health for all arms."""
+    arms = sorted({k.split("_")[0] for k in s if k.startswith("arm") and k.endswith("_frames")})
+
     def show(key: str, fmt: str = "{:.2f}") -> str:
         return fmt.format(s[key]) if key in s else "-"
 
-    lost = sum(v for k, v in s.items() if k.endswith("_lost"))
-    print(
-        f"  {show('recorded_s', '{:.0f}')} s   IMU {show('imu_rate_esp_clock')}/s   "
-        f"PPG {show('ppg_rate_esp_clock')}/s   lost frames {lost}   "
-        f"bad reads {s.get('board_bad_reads', '-')}   dropped {s.get('board_dropped', '-')}"
-    )
+    def total(suffix: str) -> int:
+        return sum(v for k, v in s.items() if k.endswith(suffix))
+
+    parts = [f"  {show(f'{arms[0]}_recorded_s', '{:.0f}') if arms else '-'} s"]
+    for a in arms:
+        line = f"{a}: IMU {show(f'{a}_imu_rate_esp_clock')}/s"
+        if f"{a}_ppg_rate_esp_clock" in s:
+            line += f" PPG {show(f'{a}_ppg_rate_esp_clock')}/s"
+        if f"{a}_emg_raw_rate_esp_clock" in s:
+            line += f" EMG {show(f'{a}_emg_raw_rate_esp_clock', '{:.0f}')}/s"
+            line += f" (env now {show(f'{a}_emg_env_last_1s', '{:.0f}')})"
+        parts.append(line)
+    parts.append(f"lost frames {total('_lost')}")
+    parts.append(f"bad reads {total('_board_bad_reads')}   dropped {total('_board_dropped')}")
+    print("   ".join(parts))
 
 
 def main() -> None:

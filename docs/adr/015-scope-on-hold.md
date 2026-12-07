@@ -26,6 +26,7 @@ On 3 Dec the project was about a week behind. The submission date moved first to
 - The security section of the report still covers the STRIDE threat model and UK GDPR Article 9. Access control is described as designed, not as built.
 - The data model and storage don't stop any of these from being added later.
 - The report must state these limits plainly.
+- **Update 6 Dec:** the second PPG (MAX30102) was damaged. Only arm 0 has a PPG, and it shares that arm with the single EMG sensor, so the PPG → activation model is unaffected. Arm 1 carries two IMUs only. Faults #1–#5 use the IMUs, so they're unaffected; heart rate comes from arm 0 only. Firmware treats the PPG and EMG as fitted on arm 0 only.
 
 ## Alternatives considered
 - **Drop EMG:** saves about 15 hours, but loses the only evidence that the PPG reflects muscle effort (ADR-006).

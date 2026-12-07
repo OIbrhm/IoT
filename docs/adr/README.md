@@ -21,5 +21,6 @@ One file per significant decision: **context → decision → consequences → a
 | [013](013-two-i2c-buses.md) | Two I²C buses on each board (changes ADR-001) |
 | [014](014-frame-format-and-transport.md) | Frame format, and sending over USB then Bluetooth |
 | [015](015-scope-on-hold.md) | What's on hold for the submission, and why (changes ADR-005, 006, 010, 011) |
+| [016](016-espnow-and-clock-sync.md) | ESP-NOW between the bands, and clock sync |
 
 Template: [`000-template.md`](000-template.md)

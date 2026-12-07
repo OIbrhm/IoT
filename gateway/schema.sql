@@ -60,6 +60,44 @@ CREATE TABLE IF NOT EXISTS status (
 );
 SELECT create_hypertable('status', by_range('time', INTERVAL '1 day'), if_not_exists => TRUE);
 
+-- Muscle activity (MyoWare 2.0 EMG): RAW at 1 kHz, ENV (envelope) at 200 Hz, 12-bit ADC counts
+CREATE TABLE IF NOT EXISTS emg_raw (
+    time       timestamptz NOT NULL,
+    session_id text NOT NULL REFERENCES sessions ON DELETE CASCADE,
+    arm        smallint NOT NULL,
+    t_us       bigint NOT NULL,            -- estimated sample time on the board clock
+    seq        integer NOT NULL,
+    adc        smallint NOT NULL,          -- 0-4095; RAW is centred near half the supply
+    host_t     double precision
+);
+SELECT create_hypertable('emg_raw', by_range('time', INTERVAL '1 day'), if_not_exists => TRUE);
+CREATE INDEX IF NOT EXISTS emg_raw_session_time ON emg_raw (session_id, time);
+
+CREATE TABLE IF NOT EXISTS emg_env (
+    time       timestamptz NOT NULL,
+    session_id text NOT NULL REFERENCES sessions ON DELETE CASCADE,
+    arm        smallint NOT NULL,
+    t_us       bigint NOT NULL,
+    seq        integer NOT NULL,
+    adc        smallint NOT NULL,          -- 0-4095; low = relaxed
+    host_t     double precision
+);
+SELECT create_hypertable('emg_env', by_range('time', INTERVAL '1 day'), if_not_exists => TRUE);
+CREATE INDEX IF NOT EXISTS emg_env_session_time ON emg_env (session_id, time);
+
+-- Clock sync (ADR-016): when each status frame from arm 1 reached arm 0. Pairs of
+-- (arm 0 clock, arm 1 clock) for the same moment, used to put arm 1 on arm 0's clock.
+CREATE TABLE IF NOT EXISTS sync (
+    time       timestamptz NOT NULL,
+    session_id text NOT NULL REFERENCES sessions ON DELETE CASCADE,
+    arm        smallint NOT NULL,          -- the arm that measured the arrival (0)
+    t_us       bigint NOT NULL,            -- arrival, on this arm's clock
+    seq        integer NOT NULL,
+    peer_t_us  bigint NOT NULL,            -- when the other arm sent it, on its own clock
+    host_t     double precision
+);
+SELECT create_hypertable('sync', by_range('time', INTERVAL '1 day'), if_not_exists => TRUE);
+
 -- Motion in physical units: g and degrees per second (must match frames.py)
 CREATE OR REPLACE VIEW imu_si AS
 SELECT time, session_id, arm, t_us, upper_ok, wrist_ok,

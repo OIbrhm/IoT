@@ -18,6 +18,17 @@ Other commitments: 3 other modules. If time runs short, cut in this order: dashb
 
 **Highest-risk date:** M1 (25 Nov). Every day it slips comes out of the data week.
 
+## Re-plan, 7 Dec (supersedes the dates above)
+
+Where things stood: M1 and M2 done (both arms streaming and synchronised, encrypted, stored). Behind: the data week, the closed loop and the write-up. Changes: the web app is back in scope (a user-facing app is part of the brief), ADR-015's API/dashboard hold is lifted for it; motors are in hand; PCB and housing renders are added as a stretch for the product section. Submission: Thu 10 Dec, before the 4 pm deadline.
+
+| Day | Work |
+|---|---|
+| Mon 7 (evening) | Shake test ✓, tap test (too coarse, motion check added); film curl clips at home; start the fault rules on camera data; commit |
+| Tue 8 | Motion sync re-test; accelerometer calibration; motors wired; EMG gain + MVC; EMG/curl sessions 1–2 (filmed); fault rules on real data with a confusion matrix; fault #1 and #3 on the band with motor cues and parity tests; long battery run |
+| Wed 9 | EMG/curl session 3 (sets to failure); filmed live-correction session; orientation filters vs camera; activation model; web app; report draft |
+| Thu 10 | Video; repo (README, data card, AI-use statement); report final; renders if time; submit before 4 pm |
+
 ## Open actions
 - [ ] Order vibration-motor parts (see learning lesson 02 for the shopping list).
 - [ ] Book a tutorial: confirm "week of data = 8 sessions over 8 days" and single-participant scope.

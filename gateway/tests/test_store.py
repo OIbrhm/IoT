@@ -43,9 +43,10 @@ def test_each_arm_has_its_own_clock():
     assert t == pytest.approx([2.0, 2.0, 2.01, 2.01], abs=1e-6)
 
 
-def test_ppg_samples_count_back_from_the_batch_time():
+def test_batch_samples_count_back_from_the_batch_time():
     df = pd.DataFrame({"t_batch_us": [100_000] * 3, "n": [3] * 3, "idx": [0, 1, 2]})
-    assert store.ppg_sample_times(df).tolist() == [90_000, 95_000, 100_000]
+    assert store.batch_sample_times(df).tolist() == [90_000, 95_000, 100_000]
+    assert store.batch_sample_times(df, 1_000).tolist() == [98_000, 99_000, 100_000]
 
 
 def database_or_skip():

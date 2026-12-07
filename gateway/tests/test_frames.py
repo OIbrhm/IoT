@@ -41,8 +41,8 @@ def test_invalid_readings_are_reported():
     s.add(fr.decode(imu_frame(0, [0, 10_000], flags=0b11)), 0.0)
     s.add(fr.decode(imu_frame(1, [20_000, 30_000], flags=0b01)), 0.02)
     out = s.summary()
-    assert out["upper_invalid_pct"] == 0
-    assert out["wrist_invalid_pct"] == 50
+    assert out["arm0_upper_invalid_pct"] == 0
+    assert out["arm0_wrist_invalid_pct"] == 50
 
 
 def test_negative_imu_values_survive():
@@ -98,9 +98,9 @@ def test_session_rates_and_losses():
         times = [(4 * k + i) * 10_000 for i in range(4)]
         s.add(fr.decode(imu_frame(k, times)), host_t=k * 0.04)
     out = s.summary()
-    assert out["imu_rate_esp_clock"] == pytest.approx(100, rel=1e-3)
+    assert out["arm0_imu_rate_esp_clock"] == pytest.approx(100, rel=1e-3)
     assert out["arm0_imu_lost"] == 1
-    assert abs(out["esp_clock_error_ppm"]) < 1e3
+    assert abs(out["arm0_esp_clock_error_ppm"]) < 1e3
 
 
 def test_board_restart_is_detected():
@@ -122,3 +122,54 @@ def test_old_queued_readings_are_not_a_restart():
     s.add(fr.decode(status_frame(0, 13_000_000)), 0.1)
     s.add(fr.decode(imu_frame(1, [10_040_000])), 0.2)
     assert s.restarts == 0
+
+
+def emg_frame(ftype, seq, t_batch, values, arm=0):
+    body = struct.pack(f"<I{len(values)}H", t_batch, *values)
+    return struct.pack("<BBHB", ftype, arm, seq, len(values)) + body
+
+
+def test_emg_frames_decode_and_give_rates():
+    raw = fr.decode(emg_frame(fr.FRAME_EMG_RAW, 7, 50_000, list(range(2000, 2050))))
+    assert len(raw.rows) == 50 and raw.rows[0]["adc"] == 2000 and raw.rows[-1]["adc"] == 2049
+    assert raw.rows[0]["t_batch_us"] == 50_000 and raw.rows[0]["n"] == 50
+    assert len(emg_frame(fr.FRAME_EMG_RAW, 0, 0, [0] * 50)) == 109  # fits one notification
+
+    s = Session("emg")
+    for k in range(5):  # five 50 ms blocks: 50 RAW + 10 ENV each
+        t = (k + 1) * 50_000
+        s.add(fr.decode(emg_frame(fr.FRAME_EMG_RAW, k, t, [2048] * 50)), host_t=k * 0.05)
+        s.add(fr.decode(emg_frame(fr.FRAME_EMG_ENV, k, t, [300] * 10)), host_t=k * 0.05)
+    out = s.summary()
+    assert out["arm0_emg_raw_rate_esp_clock"] == pytest.approx(1000)
+    assert out["arm0_emg_env_rate_esp_clock"] == pytest.approx(200)
+    assert out["arm0_emg_env_last_1s"] == 300
+    assert out["arm0_emg_raw_lost"] == 0
+
+
+def test_two_arms_are_summarised_separately():
+    # Arm 1's board clock is 5 s ahead of arm 0's; the frames arrive interleaved
+    s = Session("two")
+    for k in range(50):
+        host = k * 0.04
+        s.add(fr.decode(imu_frame(k, [(4 * k + i) * 10_000 for i in range(4)])), host)
+        t1 = [5_000_000 + (4 * k + i) * 10_000 for i in range(4)]
+        s.add(fr.decode(imu_frame(k, t1, arm=1)), host + 0.01)
+    out = s.summary()
+    for arm in (0, 1):
+        assert out[f"arm{arm}_imu_rate_esp_clock"] == pytest.approx(100, rel=1e-3)
+        assert out[f"arm{arm}_imu_gap_max_us"] == 10_000
+        assert out[f"arm{arm}_imu_lost"] == 0
+    assert s.restarts == 0
+
+
+def test_board_counters_count_only_what_happened_while_recording():
+    # The board counts from power-on: 629 drops happened before recording started
+    s = Session("test")
+    for i, dropped in enumerate([629, 629, 631, 631]):
+        frame = struct.pack("<BBHB", fr.FRAME_STATUS, 1, i, 0)
+        frame += struct.pack("<IIII", 1_000_000 * (i + 1), 0, dropped, 0)
+        s.add(fr.decode(frame), float(i))
+    out = s.summary()
+    assert out["arm1_board_dropped"] == 2
+    assert out["arm1_board_dropped_since_power_on"] == 631
