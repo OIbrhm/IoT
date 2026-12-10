@@ -1,8 +1,5 @@
 # ADR-004: Stream raw samples during data collection
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 Algorithms (rep segmentation, fault rules, the activation model) are designed *after* data collection begins. Validation against the camera and EMG is sample-by-sample, and reproducibility is assessed.
 

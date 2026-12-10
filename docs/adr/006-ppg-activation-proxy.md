@@ -1,8 +1,5 @@
 # ADR-006: PPG as a muscle-activation proxy, validated against EMG
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 EMG is inconvenient for end users (electrodes, skin preparation). During contraction, intramuscular pressure compresses vessels, altering the PPG's pulsatile amplitude and baseline. This makes PPG a plausible but **unproven** activation proxy, and the computer-vision reference cannot validate it.
 

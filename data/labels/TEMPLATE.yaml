@@ -1,7 +1,6 @@
 # Session log: copy to data/labels/<session>.yaml and fill in BEFORE recording.
 # Say each block's name out loud as you start it, so the video's audio marks it too.
 session: s15_curl_a
-date: 2026-12-09
 load_kg: 0            # dumbbell in each hand
 emg: true             # electrodes + PPG on the right biceps, battery power
 camera: side-on, right arm, 60 fps

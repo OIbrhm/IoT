@@ -1,8 +1,5 @@
 # ADR-003: Sampling rates and timestamping
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 Human movement keeps almost all its energy below ~10–15 Hz (plus deliberately sharp sync taps). PPG pulse content is 1–3.5 Hz with harmonics to ~10–15 Hz, but pulse-timing features need finer time resolution than 10 ms. Content above the Nyquist frequency aliases into the band of interest unless filtered *before* sampling. The MAX30102 runs on its own oscillator, so its nominal rate does not match the ESP32's clock exactly.
 

@@ -2,7 +2,7 @@
 
 ESP-IDF project for the ESP32 bands. One codebase, two roles (master / follower), selected at build time.
 
-The project skeleton is created in **M1** (from ~20 Nov), once the parts arrive.
+The project skeleton is created in **M1**, once the parts arrive.
 
 ## Toolchain setup (do this before the parts arrive)
 

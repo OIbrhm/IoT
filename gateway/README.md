@@ -2,7 +2,7 @@
 
 The **gateway role**: receives BLE data from the master band and bridges it to storage and the API. Today a Python program on a laptop (`bleak`); later, the Android app fills the same role.
 
-Planned components (M1 → M3): BLE client → TimescaleDB → FastAPI (JWT, athlete/coach roles, share grants) → Grafana (live) + Streamlit (session app).
+Components: BLE/USB recorders → TimescaleDB; `server.py` (FastAPI + WebSocket: passphrase sign-in, laptop-only, expiring read-only share links) → the web app in `app/`; `live_service.py` runs the live coach for the app (bands or a demo replay); `fusion.py` holds the decision-level actions (end-of-set call, heart-rate rest timer, next load, estimated RPE).
 
 ## Commands
 
@@ -20,6 +20,8 @@ Planned components (M1 → M3): BLE client → TimescaleDB → FastAPI (JWT, ath
 | Check the speakers: a test line and every beep pattern | `uv run python -m gateway.speaker` |
 | Check a shake test (each IMU alive, labelled right, 1 g at rest; `--arm 0/1` for two-arm sessions) | `uv run python -m gateway.check_shake SESSION` |
 | Fit the clocks between the arms (add `--taps` for a tap recording) | `uv run python -m gateway.clock_sync SESSION` |
+| **Run the Spotter web app** (API + live coach + built app on http://127.0.0.1:8765; first open asks you to set a passphrase; opens the browser, `--dev` to skip that) | `uv run python -m gateway.server` |
+| Put the recorded, labelled sessions into the app's training log (scripted sessions tagged as tests; `--redo` to rebuild) | `uv run python -m gateway.import_history` |
 | Open a SQL prompt | `docker compose exec db psql -U curl -d curlbands` |
 
 First time only: copy `.env.example` to `.env` and choose a password.

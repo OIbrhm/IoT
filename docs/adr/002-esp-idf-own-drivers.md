@@ -1,8 +1,5 @@
 # ADR-002: ESP-IDF with self-written register-level drivers
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 Firmware needs deterministic fixed-rate sampling, BLE, ESP-NOW and concurrent tasks. The project is also a learning exercise, and the report rewards technical depth.
 

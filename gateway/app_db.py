@@ -7,16 +7,40 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import psycopg
 from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
+from psycopg.types.json import Jsonb as _Jsonb
 
 from gateway.store import SCHEMA, database_url
 
 APP_SCHEMA = Path(__file__).with_name("app_schema.sql")
+
+
+def _plain(o):
+    """numpy numbers (from pandas and the coach) as plain Python, for JSON."""
+    if hasattr(o, "item"):
+        return o.item()
+    return str(o)
+
+
+def clean(obj):
+    """JSON-safe copy: numpy numbers to Python, dict keys to strings."""
+    if isinstance(obj, dict):
+        return {str(py(k)): clean(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [clean(v) for v in obj]
+    return py(obj)
+
+
+def Jsonb(obj):  # noqa: N802 - stands in for psycopg's Jsonb
+    return _Jsonb(clean(obj), dumps=lambda x: json.dumps(x, default=_plain))
+
+
+def py(v):
+    return v.item() if hasattr(v, "item") else v
 
 
 def connect() -> psycopg.Connection:
@@ -62,7 +86,7 @@ SET_FIELDS = ("exercise", "position", "weight_kg", "reps", "rpe", "note", "spott
 
 
 def add_set(conn, workout_id: int, **fields) -> int:
-    fields = {k: v for k, v in fields.items() if k in SET_FIELDS}
+    fields = {k: py(v) for k, v in fields.items() if k in SET_FIELDS}
     if "position" not in fields:
         fields["position"] = conn.execute(
             "SELECT coalesce(max(position), -1) + 1 AS p FROM workout_sets WHERE workout_id = %s",
@@ -73,8 +97,20 @@ def add_set(conn, workout_id: int, **fields) -> int:
                         (workout_id, *fields.values())).fetchone()["id"]
 
 
+def trailing_empty_set(conn, workout_id: int, exercise: str) -> int | None:
+    """The workout's last set if it is an untouched row for this exercise (no reps, not done,
+    not band-tracked), so a band set fills it instead of leaving an empty row above."""
+    row = conn.execute("""
+        SELECT id, exercise, reps, done, spotted FROM workout_sets
+        WHERE workout_id = %s ORDER BY position DESC, id DESC LIMIT 1""", (workout_id,)).fetchone()
+    untouched = row is not None and row["reps"] is None and not row["done"]
+    if untouched and row["exercise"] == exercise and not row["spotted"]:
+        return row["id"]
+    return None
+
+
 def update_set(conn, set_id: int, **fields) -> None:
-    fields = {k: v for k, v in fields.items() if k in SET_FIELDS}
+    fields = {k: py(v) for k, v in fields.items() if k in SET_FIELDS}
     if fields:
         cols = ", ".join(f"{k} = %s" for k in fields)
         conn.execute(f"UPDATE workout_sets SET {cols} WHERE id = %s", (*fields.values(), set_id))
@@ -129,22 +165,23 @@ def save_band_set(conn, set_id: int, reps: list[dict], verdicts: list[dict],
     conn.execute("DELETE FROM rep_verdicts WHERE set_id = %s", (set_id,))
     ids = {}
     for r in reps:
-        ids[(r["arm"], r["number"])] = conn.execute("""
+        ids[(int(r["arm"]), int(r["number"]))] = conn.execute("""
             INSERT INTO reps (set_id, arm, number, start_s, end_s, top_deg, hand_rise_deg,
                               lift_s, lower_s, upper_forward_deg, calibration)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-            (set_id, r["arm"], r["number"], r["start_s"], r["end_s"], r["top_deg"],
-             r["hand_rise_deg"], r["lift_s"], r["lower_s"], r["upper_forward_deg"],
-             r.get("calibration", False))).fetchone()["id"]
+            tuple(py(x) for x in (set_id, r["arm"], r["number"], r["start_s"], r["end_s"],
+                                  r["top_deg"], r["hand_rise_deg"], r["lift_s"], r["lower_s"],
+                                  r["upper_forward_deg"], bool(r.get("calibration", False))))
+        ).fetchone()["id"]
     for i, v in enumerate(verdicts):
-        right = v.get("right") and ids.get((0, v["right"]["number"]))
-        left = v.get("left") and ids.get((1, v["left"]["number"]))
+        right = v.get("right") and ids.get((0, int(v["right"]["number"])))
+        left = v.get("left") and ids.get((1, int(v["left"]["number"])))
         conn.execute("""
             INSERT INTO rep_verdicts (set_id, position, right_rep, left_rep, faults, main_fault,
                                       effort)
             VALUES (%s, %s, %s, %s, %s, %s, %s)""",
             (set_id, i, right or None, left or None, Jsonb(v["faults"]),
-             v["main"]["label"] if v.get("main") else None, v.get("effort")))
+             v["main"]["label"] if v.get("main") else None, py(v.get("effort"))))
     conn.execute("""
         INSERT INTO set_results (set_id, fatigue, load_change, load_reason, rpe_reason, rest_s,
                                  actions, baseline)
@@ -153,8 +190,8 @@ def save_band_set(conn, set_id: int, reps: list[dict], verdicts: list[dict],
             load_change = EXCLUDED.load_change, load_reason = EXCLUDED.load_reason,
             rpe_reason = EXCLUDED.rpe_reason, rest_s = EXCLUDED.rest_s,
             actions = EXCLUDED.actions, baseline = EXCLUDED.baseline""",
-        (set_id, Jsonb(result.get("fatigue") or {}), result.get("load_change"),
-         result.get("load_reason"), result.get("rpe_reason"), result.get("rest_s"),
+        (set_id, Jsonb(result.get("fatigue") or {}), py(result.get("load_change")),
+         result.get("load_reason"), result.get("rpe_reason"), py(result.get("rest_s")),
          Jsonb(result.get("actions") or []), Jsonb(result.get("baseline"))))
 
 
@@ -213,7 +250,7 @@ def token_hash(token: str) -> str:
 
 
 def create_share(conn, workout_id: int, token: str, days: int) -> datetime:
-    expires = datetime.now(timezone.utc) + timedelta(days=days)
+    expires = datetime.now(UTC) + timedelta(days=days)
     conn.execute("INSERT INTO share_links (token_hash, workout_id, expires_at) VALUES (%s, %s, %s)",
                  (token_hash(token), workout_id, expires))
     return expires

@@ -26,6 +26,7 @@ import numpy as np
 
 EDGE = 3  # reps at each end of a set compared for slowing (as analysis/fatigue.py)
 SLOW_VOTE = 1.25  # last reps' lift this many times the first reps' = slowing vote
+MIN_CALL_REPS = 6  # no last-rep call before this many reps: early reps are still warming up
 EFFORT_DROP = 0.80  # last reps' effort below this fraction of the first reps' = effort vote
 MOMENTUM = ("swing", "drift")
 REST_EXTRA_BPM = 20  # ready to go when heart rate is back within rest + this
@@ -36,6 +37,14 @@ MODEL_FILE = Path("data/processed/activation_model.joblib")
 
 def _lifts(reps: list[dict]) -> list[float]:
     return [r["lift_s"] for r in reps]
+
+
+def loss_words(loss: float | None) -> str:
+    if loss is None:
+        return "speed loss n/a"
+    if loss < 0:
+        return f"last reps {-loss:.0%} faster than the first"
+    return f"speed loss {loss:.0%}"
 
 
 def speed_loss(reps: list[dict]) -> float | None:
@@ -66,6 +75,8 @@ def end_set_call(reps: list[dict], efforts: list[float | None],
     votes = {"slowing": False, "effort": False, "momentum": False}
     words = []
     lifts = _lifts(reps)
+    if len(lifts) < MIN_CALL_REPS:
+        return EndSetCall(False, votes, f"waiting for {MIN_CALL_REPS} reps")
     if len(lifts) >= 4:
         n = min(EDGE, len(lifts) // 2)
         ratio = median(lifts[-2:]) / median(lifts[:n])
@@ -126,7 +137,7 @@ class LoadSuggestion:
 def next_load(reps: list[dict], fatigued: bool, fault_count: int) -> LoadSuggestion:
     """+1 kg, same or -1 kg for the next set, from speed loss, fatigue and faults."""
     loss = speed_loss(reps)
-    loss_txt = "speed loss n/a" if loss is None else f"speed loss {loss:.0%}"
+    loss_txt = loss_words(loss)
     share = fault_count / max(len(reps), 1)
     if fatigued or (loss is not None and loss > 0.30) or share > 0.4:
         why = "fatigued" if fatigued else (loss_txt if loss is not None and loss > 0.30
@@ -146,7 +157,7 @@ def estimated_rpe(reps: list[dict], heart_bpm: float | None,
         return None, "too few reps"
     in_reserve = max(0.0, 4.0 - max(loss, 0.0) / 0.10)  # 0 % -> 4 RIR, 40 % -> 0 RIR
     rpe = 10 - in_reserve
-    why = f"speed loss {loss:.0%} -> about {in_reserve:.0f} reps in reserve"
+    why = f"{loss_words(loss)} → about {in_reserve:.0f} reps in reserve"
     if heart_bpm is not None and rest_bpm is not None and heart_bpm - rest_bpm > 25:
         rpe += 0.5
         why += f", heart +{heart_bpm - rest_bpm:.0f} bpm"
@@ -210,5 +221,7 @@ class LiveEffort:
             "upper": m[:, 2].mean(),
             "wrist_jolt": np.abs(m[:, 3] - 1).mean(),
         }
-        x = np.array([[row[f] for f in self.features]])
+        import pandas as pd
+
+        x = pd.DataFrame([row])[self.features]
         return float(max(self.model.predict(x)[0], 0.0))

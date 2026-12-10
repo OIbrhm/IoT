@@ -1,7 +1,6 @@
 # ADR-001: One ESP32 per arm, linked by ESP-NOW
 
 - **Status:** Proposed (draft)
-- **Date:** 2026-11-17
 
 ## Context
 Four MPU6050s (two addresses available: 0x68/0x69) and two MAX30102s (fixed 0x57) must be read. A single central board would need ~1.5 m of I²C wiring across the back, and I²C is designed for on-board distances: cable capacitance degrades edges, and moving cables make it worse. A multiplexer would also serialise reads of all four IMUs, adding inter-sensor skew of 15–20 % of a 10 ms sample period, which directly corrupts inter-arm timing.

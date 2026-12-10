@@ -1,7 +1,6 @@
 # ADR-016: ESP-NOW between the bands, and clock sync
 
 - **Status:** Proposed (draft)
-- **Date:** 2026-12-06
 - **Builds on:** ADR-001 (one ESP32 per arm), ADR-003 (timestamps), ADR-011 (security), ADR-014 (frame format)
 
 ## Context

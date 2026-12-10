@@ -105,10 +105,13 @@ class LiveCoach:
                 self._reading(row)
         elif frame.type == fr.FRAME_PPG and frame.arm == 0:  # the right band has the PPG
             for row in rows["ppg"][n_ppg:]:
-                if self.coach is not None:
-                    self.coach.on_ppg(row["ir"])
-                elif self.listening or self.pose_times:
-                    self.cal_ppg.append(row["ir"])
+                self._ppg(row)
+
+    def _ppg(self, row: dict) -> None:
+        if self.coach is not None:
+            self.coach.on_ppg(row["ir"])
+        elif self.listening or self.pose_times:
+            self.cal_ppg.append(row["ir"])
 
     def _reading(self, row: dict) -> None:
         arm = row["arm"]

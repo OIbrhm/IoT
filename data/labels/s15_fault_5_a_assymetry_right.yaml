@@ -1,5 +1,4 @@
 session: s15_fault_5_a_assymetry_right
-date: 2026-12-10
 load_kg: 0            # no weight
 emg: true             # EMG + PPG on the right biceps; laptop on battery
 camera: side-on, right arm

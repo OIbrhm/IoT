@@ -1,5 +1,4 @@
 session: s16_faults_N
-date: 2026-12-10
 load_kg: 0            # or the light dumbbell's weight
 emg: false
 camera: side-on, right arm, 60 fps

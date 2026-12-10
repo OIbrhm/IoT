@@ -1,8 +1,5 @@
 # ADR-012: Orientation estimation: complementary vs Madgwick
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 Each MPU6050 provides a gyroscope (accurate short-term, drifts) and an accelerometer (gravity reference, noisy during motion). There is no magnetometer, so yaw is unobservable and drifts.
 

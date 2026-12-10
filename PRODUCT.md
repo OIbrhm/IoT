@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Delegated (the author left the build to Claude after the grilling session on 10 Dec 2026): a Vite + React + TypeScript single-page app in `app/`, served by a FastAPI server inside the Python gateway (`gateway/server.py`), data in the existing TimescaleDB. Free and open-licence tools only; nothing paid.
+Delegated (the author left the build to Claude after the grilling session): a Vite + React + TypeScript single-page app in `app/`, served by a FastAPI server inside the Python gateway (`gateway/server.py`), data in the existing TimescaleDB. Free and open-licence tools only; nothing paid.
 
 ## Users
 

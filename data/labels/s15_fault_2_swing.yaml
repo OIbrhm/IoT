@@ -1,5 +1,4 @@
 session: s15_fault_2_swing
-date: 2026-12-10
 load_kg: 0            # no weight
 emg: true             # EMG + PPG on the right biceps; laptop on battery
 camera: side-on, right arm

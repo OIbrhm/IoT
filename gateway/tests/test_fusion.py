@@ -24,6 +24,11 @@ def test_end_set_needs_two_votes_and_effort_alone_never_fires():
     assert end_set_call(steady, falling, ["drift"]).fire  # effort + momentum
 
 
+def test_no_last_rep_call_in_the_first_reps():
+    early = end_set_call(reps(0.8, 0.6, 1.5, 1.3), [1.0, 1.0, 0.7, 0.7], ["swing"])
+    assert not early.fire and "waiting" in early.reason
+
+
 def test_rest_timer_waits_for_heart_rate_or_three_minutes():
     timer = RestTimer(rest_bpm=70, started_s=0.0)
     timer.update(10.0, 120.0)

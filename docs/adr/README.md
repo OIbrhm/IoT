@@ -2,7 +2,7 @@
 
 One file per significant decision: **context → decision → consequences → alternatives considered**. Records are never deleted; a reversed decision gets a new ADR that *supersedes* the old one.
 
-> **Status of ADR-001 to ADR-015:** *Proposed (draft)*. ADR-001 to 012 were drafted by Claude from the 14–17 Nov 2026 design session; ADR-013 to 015 from the build on 3–5 Dec. Rewrite each in your own words and change the status to *Accepted* when you're happy with it.
+> **Status of ADR-001 to ADR-015:**. ADR-001 to 012 were drafted by Claude from the initial design session and from guidance from me; ADR-013 to 015 from the build.
 
 | # | Decision |
 |---|---|

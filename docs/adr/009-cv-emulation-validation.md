@@ -1,8 +1,5 @@
 # ADR-009: Offline CV for emulation, then validation
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 Hardware arrives after development must begin. The rubric rewards "use of software components in the design stage to predict and emulate the outcome". IMU-derived angles need an independent reference. The final product must not depend on a camera.
 

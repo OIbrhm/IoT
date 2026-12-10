@@ -2,7 +2,7 @@
 
 Spotter is the app for the curl bands. You log your workout as usual, and for curls you can switch on **Spot this set**: the bands watch your form, cue faults as they happen, and use the fused sensor readings to decide when to end a set, how long to rest and what to lift next.
 
-Agreed with the author in a grilling session on 10 Dec 2026. Decisions here are settled unless the author reopens them.
+Agreed with the author in a grilling session. Decisions here are settled unless the author reopens them.
 
 ## 1. Problem and goal
 
@@ -18,7 +18,7 @@ Agreed with the author in a grilling session on 10 Dec 2026. Decisions here are 
 
 ## 3. Scope
 
-### Built tonight (the laptop version, fully working)
+### Built (the laptop version, fully working)
 A responsive web app served by the laptop gateway and opened in the laptop's browser. Dark and light mode; kg only.
 
 ### Prototype only (looks-like, not built)
@@ -45,7 +45,7 @@ browser (laptop) <--WebSocket / REST (localhost)-- gateway
 - The app starts and stops sessions; the gateway connects to the bands, records (Parquet + database, as now) and coaches.
 - The terminal tools (`gateway.live_coach`, `gateway.coach`) keep working unchanged for data collection.
 - **Cues:** the browser plays them (Web Audio beeps in the existing patterns + speech). If no browser is connected, the Python speaker plays them, as now.
-- **Network:** the server listens on the laptop only (127.0.0.1). It opens to the local network only while a share link is active. Works on any Wi-Fi, or none, because the phone isn't needed tonight.
+- **Network:** the server listens on the laptop only (127.0.0.1). It opens to the local network only while a share link is active. Works on any Wi-Fi, or none, because the phone isn't needed in this version.
 
 ## 5. Features
 
@@ -86,7 +86,7 @@ browser (laptop) <--WebSocket / REST (localhost)-- gateway
 - Each fault: what it is, why it matters, how to fix it, and its beep (playable).
 
 ### 5.7 Settings
-- Cue mode (faults / every rep / silent), cues from browser or laptop, resting heart rate (or measure it), theme (dark / light), voice (ElevenLabs hook, inactive tonight), passphrase change.
+- Cue mode (faults / every rep / silent), cues from browser or laptop, resting heart rate (or measure it), theme (dark / light), voice (ElevenLabs hook, inactive in this version), passphrase change.
 
 ### 5.8 Demo mode
 - Replays a recorded session (s16_live_2) through the live screen in real time, without the bands: calibration, cues, fusion strip, rest timer. For the video and for marking.

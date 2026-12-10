@@ -1,8 +1,5 @@
 # ADR-007: Per-session thresholds from calibration reps
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 Range of motion, band placement and sensor offsets vary between people and sessions. Fixed thresholds ("drift > 15°") ignore that.
 

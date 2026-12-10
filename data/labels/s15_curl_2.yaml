@@ -1,5 +1,4 @@
 session: s15_curl_2
-date: 2026-12-09
 load_kg: 5            # dumbbell in each hand
 emg: true             # electrodes + PPG on the right biceps, battery power
 camera: side-on, right arm, 60 fps

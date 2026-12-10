@@ -1,8 +1,5 @@
 # ADR-008: Haptic vocabulary and feedback timing
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 Two motors (one per upper-arm band) must communicate several fault types without distracting the user. Motor-learning research (the **guidance hypothesis**) finds that frequent *concurrent* feedback improves immediate performance but harms retention by creating dependence; *terminal* (post-movement) feedback better supports learning.
 

@@ -1,7 +1,5 @@
 # ADR-014: Frame format, and sending over USB then Bluetooth
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-12-05
 - **Builds on:** ADR-003 (timestamps), ADR-004 (raw streaming)
 
 ## Context
@@ -17,7 +15,7 @@ The band must send raw, timestamped readings to the laptop (ADR-004). The laptop
 | PPG frame | Time the batch was read (32-bit µs), then each sample's red and IR (24-bit each) |
 | Status frame | Once a second: time, failed reads, dropped readings |
 
-- **Version 2 (built 5 Dec, with the robustness fixes):** each IMU reading gets one extra **flags** byte after its time: bit 0 = upper-arm reading valid, bit 1 = wrist reading valid. A failed sensor's values are sent as 0 with its flag cleared, so the other sensor's data is kept. IMU frame: 121 bytes. The status frame also gains a fourth number: how many times a sensor was set up again after a reset (21 bytes).
+- **Version 2 (built with the robustness fixes):** each IMU reading gets one extra **flags** byte after its time: bit 0 = upper-arm reading valid, bit 1 = wrist reading valid. A failed sensor's values are sent as 0 with its flag cleared, so the other sensor's data is kept. IMU frame: 121 bytes. The status frame also gains a fourth number: how many times a sensor was set up again after a reset (21 bytes).
 - **Time:** 32-bit µs wraps every 71.6 minutes; the gateway unwraps it.
 - **Lost data:** the gateway counts gaps in each type's sequence number (16-bit wrap handled).
 - **USB:** each frame is sent as one text line, `F ` + base64. The USB line also carries log text, and base64 can't be confused with it.
@@ -31,7 +29,7 @@ The band must send raw, timestamped readings to the laptop (ADR-004). The laptop
 - The format is fixed by hand, byte by byte, rather than copying C structs, because C may add padding and the laptop must read exactly what was sent.
 - Bluetooth needs notifications of at least 121 bytes, so the link must agree a larger packet size (MTU) than the 23-byte default.
 
-- **Version 4 (6 Dec):** adds the sync frame (type 6: arrival time on arm 0's clock, send time on arm 1's clock), made by arm 0 for each status frame from arm 1. See ADR-016.
+- **Version 4:** adds the sync frame (type 6: arrival time on arm 0's clock, send time on arm 1's clock), made by arm 0 for each status frame from arm 1. See ADR-016.
 
 ## Alternatives considered
 - **Copying the C structs directly:** simpler, but padding and field sizes are up to the compiler, and the time field is 8 bytes instead of 4.

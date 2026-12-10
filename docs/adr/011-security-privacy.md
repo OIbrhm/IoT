@@ -1,8 +1,5 @@
 # ADR-011: Security and privacy baseline
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 The system handles **health data**, which is special category data under **UK GDPR Article 9**. Threats include eavesdropping on radio links, spoofed commands to the motors, and unauthorised access to sessions.
 

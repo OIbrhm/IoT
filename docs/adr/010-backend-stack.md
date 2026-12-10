@@ -1,8 +1,5 @@
 # ADR-010: Gateway, storage and interfaces
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 The handbook requires automated storage and/or API publishing plus basic time-series analysis. The long-term product is an Android app with coach sharing.
 

@@ -1,5 +1,4 @@
 session: s15_fault_6_fatigue
-date: 2026-12-10
 load_kg: null         # TODO(user): the weight used (the EMG level suggests a load)
 emg: true             # EMG + PPG on the right biceps
 camera: side-on, right arm

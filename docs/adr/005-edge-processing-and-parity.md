@@ -1,8 +1,5 @@
 # ADR-005: All real-time decisions at the edge; Python reference + parity tests
 
-- **Status:** Proposed (draft)
-- **Date:** 2026-11-17
-
 ## Context
 Haptic cues must work regardless of the phone/laptop link. The activation model is classical (ridge regression / small trees), so inference is cheap enough for the ESP32.
 
