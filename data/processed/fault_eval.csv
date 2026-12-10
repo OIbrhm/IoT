@@ -1,0 +1,88 @@
+session,kind,video_t,label,predicted,predicted_arm,all_found,arms_found,lag_s,R_hand_rise_deg,R_top_deg,R_lift_s,R_lower_s,R_upper_forward_deg,L_hand_rise_deg,L_top_deg,L_lift_s,L_lower_s,L_upper_forward_deg,R_base_hand_rise_deg,R_base_upper_forward_deg,R_base_lower_s,L_base_hand_rise_deg,L_base_upper_forward_deg,L_base_lower_s
+s15_curl_1,curl_session,4:21.9,normal,normal,,,--,,,,,,,,,,,,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,4:26.7,normal,normal,,,RL,0.13,134.93,150.0,1.1,1.52,10.46,113.72,110.33,1.2,1.0,6.83,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,4:30.6,normal,partial_rom,right,partial_rom(r),RL,0.07,121.17,151.27,1.11,1.38,12.07,113.16,109.69,1.3,1.05,9.56,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,4:34.3,normal,normal,,,RL,-0.03,138.0,158.69,1.06,1.38,6.89,132.71,121.15,1.21,0.97,7.54,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,4:37.7,normal,normal,,,RL,0.01,141.1,165.08,1.05,1.82,5.08,127.98,117.05,1.19,1.37,14.0,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,4:41.5,normal,normal,,,RL,-0.01,140.7,160.3,1.09,1.85,9.16,127.93,116.92,1.59,1.03,8.89,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,4:45.5,normal,normal,,,RL,-0.03,142.11,160.71,1.09,1.64,6.67,137.5,122.09,1.22,1.29,11.19,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,4:49.5,normal,normal,,,RL,-0.0,138.83,159.19,1.06,1.95,5.73,134.43,122.72,1.19,1.52,12.54,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,5:47.3,normal,normal,,,RL,-0.01,152.76,156.1,0.28,2.56,14.15,119.82,104.88,1.55,0.84,14.63,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,5:51.1,normal,normal,,,RL,0.05,135.5,150.65,0.46,2.86,17.18,123.03,110.55,2.21,0.7,12.28,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,5:55.7,partial_rom,partial_rom,left,partial_rom(l),RL,-0.01,127.89,142.27,1.01,1.11,4.02,74.6,68.44,1.07,1.04,3.78,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,5:59.2,normal,normal,,,RL,-0.11,150.4,150.01,0.73,1.88,16.99,131.47,108.48,1.16,1.3,19.56,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,6:03.2,drift,swing,right,swing(r),RL,0.14,159.85,136.1,0.39,3.02,65.39,120.56,90.97,1.85,0.74,25.97,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,6:08.0,drift,drift,right,drift(r),RL,0.05,156.65,136.73,2.65,0.59,60.16,122.55,94.38,2.1,0.83,25.83,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,6:13.5,asymmetry_left,asymmetry_left,left,asymmetry_left(l),RL,0.3,145.48,143.47,1.89,0.62,29.21,106.92,94.21,1.2,0.54,11.81,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_1,curl_session,6:19.3,normal,asymmetry_right,right,asymmetry_right(r) + partial_rom(r),RL,-0.51,120.47,121.21,1.4,0.83,6.77,133.42,109.72,2.14,0.55,17.98,157.4,15.77,2.68,132.18,13.12,1.46
+s15_curl_2,curl_session,4:18.0,normal,asymmetry_left,left,asymmetry_left(l),RL,0.34,163.05,127.43,1.96,1.19,37.41,121.79,112.89,1.24,1.16,16.28,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,4:21.7,normal,asymmetry_left,left,asymmetry_left(l),RL,0.42,139.76,135.34,1.9,0.98,22.73,118.99,117.9,1.16,1.08,15.86,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,4:25.2,normal,normal,,,RL,-0.04,109.88,118.01,1.27,1.05,27.06,103.19,117.62,1.49,0.73,11.6,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,4:28.3,normal,normal,,,RL,-0.04,104.85,128.8,1.49,0.78,16.1,106.72,129.15,0.99,1.12,9.6,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,4:31.7,normal,normal,,,RL,0.02,132.88,137.66,1.55,0.84,21.1,110.66,125.79,1.12,1.0,14.15,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,4:35.1,normal,normal,,,RL,0.0,117.45,132.48,1.65,0.73,18.58,110.27,124.56,1.42,0.81,15.26,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,4:38.6,normal,normal,,,RL,0.04,120.51,122.32,1.53,0.67,25.25,107.65,125.93,0.96,1.02,12.03,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,4:42.0,normal,normal,,,RL,-0.08,115.75,124.24,1.49,0.66,19.43,114.64,129.69,1.05,1.01,9.61,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,5:42.8,normal,normal,,,RL,0.08,145.17,116.36,1.38,4.99,32.45,118.93,109.01,2.07,1.11,15.15,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,5:54.3,partial_rom,partial_rom,right,partial_rom(r),RL,-0.01,101.0,116.71,1.21,1.86,7.27,94.67,105.09,1.9,1.06,1.0,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,6:01.2,drift,drift,right,drift(r),RL,0.0,147.94,110.41,2.49,0.76,76.09,129.91,111.5,2.02,0.97,27.46,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,6:06.2,normal,normal,,,RL,0.0,135.08,131.8,2.07,0.93,25.69,119.06,114.74,1.88,0.96,15.3,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,6:10.9,drift,drift,right,drift(r),RL,0.04,134.44,97.77,2.74,0.53,68.99,123.86,109.97,1.51,1.51,25.24,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,6:19.1,asymmetry_left,asymmetry_left,left,asymmetry_left(l),RL,0.64,138.76,118.52,2.72,1.07,40.43,96.64,103.97,1.24,1.14,1.84,127.64,22.51,1.57,112.46,14.76,1.42
+s15_curl_2,curl_session,6:26.2,asymmetry_left,asymmetry_right,right,asymmetry_right(r),RL,-0.4,120.06,117.17,1.66,1.15,11.5,125.71,120.01,1.1,2.12,16.1,127.64,22.51,1.57,112.46,14.76,1.42
+s15_fault_1_drift,fault_classification,1:50.9,normal,normal,,,RL,0.04,145.7,126.43,1.22,1.44,26.24,142.57,136.74,1.25,1.33,18.96,151.22,18.14,0.75,146.51,11.27,1.05
+s15_fault_1_drift,fault_classification,1:54.6,drift,drift,right,drift(r),RL,0.11,192.14,125.48,1.96,0.43,67.31,175.86,163.86,1.68,0.58,23.29,151.22,18.14,0.75,146.51,11.27,1.05
+s15_fault_1_drift,fault_classification,1:58.1,normal,normal,,,RL,-0.03,142.28,130.06,0.99,1.05,20.05,145.35,137.73,1.41,0.66,19.13,151.22,18.14,0.75,146.51,11.27,1.05
+s15_fault_1_drift,fault_classification,2:01.1,drift,drift,right,drift(r) + fast_lowering(l),RL,0.09,193.69,125.58,1.48,1.26,78.91,177.09,179.79,0.99,0.01,9.41,151.22,18.14,0.75,146.51,11.27,1.05
+s15_fault_1_drift,fault_classification,2:04.7,normal,normal,,,RL,-0.07,153.32,129.75,1.59,0.51,20.99,160.07,139.58,1.06,1.16,13.48,151.22,18.14,0.75,146.51,11.27,1.05
+s15_fault_1_drift,fault_classification,2:07.7,drift,drift,right,drift(r) + fast_lowering(l),RL,0.07,209.97,121.9,2.01,0.76,83.28,185.59,179.67,1.34,0.01,13.79,151.22,18.14,0.75,146.51,11.27,1.05
+s15_fault_1_drift,fault_classification,2:11.4,drift,drift,right,drift(r) + fast_lowering(l),RL,-0.18,190.95,123.57,1.97,0.57,79.94,209.15,179.91,1.49,0.01,21.76,151.22,18.14,0.75,146.51,11.27,1.05
+s15_fault_1_drift,fault_classification,2:14.8,normal,normal,,,RL,-0.0,178.78,132.75,2.09,0.51,37.99,152.69,136.74,0.88,1.69,12.08,151.22,18.14,0.75,146.51,11.27,1.05
+s15_fault_2_swing,fault_classification,1:42.7,normal,normal,,,RL,0.08,159.54,137.15,1.93,0.59,25.63,135.41,123.74,1.84,0.6,20.45,153.9,22.21,0.88,141.41,19.09,1.51
+s15_fault_2_swing,fault_classification,1:46.6,swing,swing,right,swing(r),RL,0.04,197.11,137.95,0.54,0.54,73.94,181.98,147.69,0.52,0.49,44.77,153.9,22.21,0.88,141.41,19.09,1.51
+s15_fault_2_swing,fault_classification,1:48.6,swing,swing,right,swing(r),R-,,246.04,158.77,0.64,0.63,93.66,,,,,,153.9,22.21,0.88,141.41,19.09,1.51
+s15_fault_2_swing,fault_classification,1:51.3,normal,asymmetry_right,right,asymmetry_right(r),RL,-0.26,141.64,142.55,1.27,1.36,16.31,153.35,130.46,1.56,1.37,16.71,153.9,22.21,0.88,141.41,19.09,1.51
+s15_fault_2_swing,fault_classification,1:55.3,swing,swing,right,swing(r) + fast_lowering(r),R-,,249.01,149.56,0.73,0.39,107.76,,,,,,153.9,22.21,0.88,141.41,19.09,1.51
+s15_fault_2_swing,fault_classification,1:58.7,normal,normal,,,R-,,131.78,136.92,1.17,1.29,16.63,,,,,,153.9,22.21,0.88,141.41,19.09,1.51
+s15_fault_2_swing,fault_classification,2:02.0,normal,normal,,,RL,0.02,150.41,140.36,1.24,0.95,17.28,144.48,133.51,1.58,0.64,12.37,153.9,22.21,0.88,141.41,19.09,1.51
+s15_fault_2_swing,fault_classification,2:05.4,swing,swing,right,swing(r),R-,,248.37,151.09,0.56,1.38,105.68,,,,,,153.9,22.21,0.88,141.41,19.09,1.51
+s15_fault_3_partial,fault_classification,1:47.1,normal,normal,,,R-,,146.51,106.91,1.97,0.45,47.87,,,,,,147.49,20.9,0.56,153.44,11.4,1.04
+s15_fault_3_partial,fault_classification,1:50.5,normal,normal,,,RL,0.01,155.11,116.25,0.89,1.51,38.12,138.18,141.35,1.07,1.27,12.75,147.49,20.9,0.56,153.44,11.4,1.04
+s15_fault_3_partial,fault_classification,1:54.2,partial_rom,partial_rom,right,partial_rom(r) + partial_rom(l),RL,-0.0,111.16,112.23,0.51,0.72,7.49,100.24,117.14,0.51,0.71,3.55,147.49,20.9,0.56,153.44,11.4,1.04
+s15_fault_3_partial,fault_classification,1:56.4,partial_rom,partial_rom,left,partial_rom(l),RL,0.03,124.21,110.97,1.01,1.24,13.55,110.15,124.88,1.0,1.16,2.91,147.49,20.9,0.56,153.44,11.4,1.04
+s15_fault_3_partial,fault_classification,1:59.5,partial_rom,partial_rom,left,partial_rom(l),RL,0.02,139.44,129.29,0.88,1.31,11.81,120.87,136.0,1.32,0.85,2.72,147.49,20.9,0.56,153.44,11.4,1.04
+s15_fault_3_partial,fault_classification,2:02.5,normal,normal,,,RL,-0.02,149.97,117.12,1.97,0.49,39.99,133.98,132.85,1.88,0.56,19.44,147.49,20.9,0.56,153.44,11.4,1.04
+s15_fault_3_partial,fault_classification,2:05.8,partial_rom,partial_rom,left,partial_rom(l),RL,0.01,126.36,116.42,0.75,1.21,9.04,116.83,133.93,0.95,0.99,2.56,147.49,20.9,0.56,153.44,11.4,1.04
+s15_fault_3_partial,fault_classification,2:08.5,normal,normal,,,RL,-0.01,160.37,125.71,1.82,0.47,31.67,133.55,131.02,1.66,0.59,17.2,147.49,20.9,0.56,153.44,11.4,1.04
+s15_fault_3_partial,fault_classification,2:11.5,normal,normal,,,RL,0.03,148.21,124.77,1.79,0.57,21.69,126.54,135.02,1.54,0.7,8.57,147.49,20.9,0.56,153.44,11.4,1.04
+s15_fault_4_fast_lowering,fault_classification,1:45.6,normal,normal,,,RL,0.02,140.28,117.37,1.45,0.67,24.54,124.81,106.82,1.0,1.05,17.97,152.25,22.51,1.0,138.85,15.92,1.0
+s15_fault_4_fast_lowering,fault_classification,1:49.0,fast_lowering,fast_lowering,right,fast_lowering(r) + fast_lowering(l),RL,0.11,140.83,118.41,1.03,0.31,18.71,120.45,100.97,0.96,0.26,12.07,152.25,22.51,1.0,138.85,15.92,1.0
+s15_fault_4_fast_lowering,fault_classification,1:51.6,normal,normal,,,RL,0.21,148.59,125.86,1.77,0.99,13.56,127.2,106.07,1.72,0.69,12.39,152.25,22.51,1.0,138.85,15.92,1.0
+s15_fault_4_fast_lowering,fault_classification,1:55.9,fast_lowering,fast_lowering,right,fast_lowering(r) + fast_lowering(l),RL,0.05,138.04,126.78,1.73,0.21,15.19,126.52,106.65,1.64,0.27,13.39,152.25,22.51,1.0,138.85,15.92,1.0
+s15_fault_4_fast_lowering,fault_classification,1:59.1,normal,asymmetry_left,left,asymmetry_left(l),RL,0.65,155.4,129.22,2.9,0.58,18.07,119.1,100.32,2.14,0.59,10.25,152.25,22.51,1.0,138.85,15.92,1.0
+s15_fault_4_fast_lowering,fault_classification,2:04.0,fast_lowering,fast_lowering,right,fast_lowering(r) + fast_lowering(l),RL,0.07,149.72,127.04,1.36,0.21,22.68,125.41,98.72,1.21,0.29,17.43,152.25,22.51,1.0,138.85,15.92,1.0
+s15_fault_4_fast_lowering,fault_classification,2:07.4,fast_lowering,normal,,,RL,0.13,152.63,128.1,1.57,0.72,17.62,126.24,100.8,1.12,1.03,14.82,152.25,22.51,1.0,138.85,15.92,1.0
+s15_fault_4_fast_lowering,fault_classification,2:11.5,normal,normal,,,RL,0.14,152.58,132.83,2.22,0.79,15.76,126.09,102.12,2.08,0.6,13.42,152.25,22.51,1.0,138.85,15.92,1.0
+s15_fault_5_a_assymetry_right,fault_classification,1:25.4,normal,normal,,,RL,0.04,143.05,112.65,1.72,0.62,37.78,124.93,109.09,0.96,1.24,20.87,147.07,20.52,1.02,136.63,14.86,0.88
+s15_fault_5_a_assymetry_right,fault_classification,1:30.6,asymmetry_right,normal,,,RL,-0.11,135.36,121.81,2.32,0.91,18.96,129.01,115.79,1.66,1.6,14.92,147.07,20.52,1.02,136.63,14.86,0.88
+s15_fault_5_a_assymetry_right,fault_classification,1:37.8,normal,normal,,,RL,0.02,137.15,109.36,1.76,0.66,33.69,125.99,107.64,0.92,1.38,20.21,147.07,20.52,1.02,136.63,14.86,0.88
+s15_fault_5_a_assymetry_right,fault_classification,1:42.8,asymmetry_right,asymmetry_right,right,asymmetry_right(r),RL,-0.31,120.41,117.82,1.25,0.92,10.77,132.54,114.84,1.2,1.27,23.03,147.07,20.52,1.02,136.63,14.86,0.88
+s15_fault_5_a_assymetry_right,fault_classification,1:50.2,normal,normal,,,RL,0.03,138.87,118.89,0.82,1.46,26.92,122.57,114.9,0.9,1.29,13.63,147.07,20.52,1.02,136.63,14.86,0.88
+s15_fault_5_a_assymetry_right,fault_classification,1:55.5,asymmetry_right,normal,,,RL,0.05,120.19,110.61,0.94,1.78,36.51,115.75,104.58,1.02,1.64,19.58,147.07,20.52,1.02,136.63,14.86,0.88
+s15_fault_5_a_assymetry_right,fault_classification,2:02.5,normal,normal,,,RL,-0.0,130.01,121.33,1.98,0.68,20.55,120.09,107.5,1.0,1.55,15.46,147.07,20.52,1.02,136.63,14.86,0.88
+s15_fault_5_a_assymetry_right,fault_classification,2:08.7,asymmetry_right,drift,right,drift(r),RL,0.05,187.4,103.86,1.79,0.87,92.08,131.39,101.3,0.93,2.01,37.72,147.07,20.52,1.02,136.63,14.86,0.88
+s15_fault_5_b_assymetry_left,fault_classification,1:29.7,normal,normal,,,RL,0.13,144.42,105.66,2.11,0.58,39.42,118.77,102.22,0.87,1.53,15.94,147.22,21.64,1.43,134.57,12.72,1.45
+s15_fault_5_b_assymetry_left,fault_classification,1:33.8,normal,normal,,,RL,0.11,139.81,105.47,2.74,0.62,37.29,123.64,100.15,1.11,2.0,18.6,147.22,21.64,1.43,134.57,12.72,1.45
+s15_fault_5_b_assymetry_left,fault_classification,1:40.1,asymmetry_left,asymmetry_left,left,asymmetry_left(l),RL,0.29,142.38,117.27,0.77,1.8,32.15,113.1,100.91,1.21,0.91,5.85,147.22,21.64,1.43,134.57,12.72,1.45
+s15_fault_5_b_assymetry_left,fault_classification,1:46.5,asymmetry_left,partial_rom,left,partial_rom(l),RL,0.08,141.31,105.55,0.57,1.93,49.47,102.61,73.81,0.59,1.7,31.55,147.22,21.64,1.43,134.57,12.72,1.45
+s15_fault_5_b_assymetry_left,fault_classification,1:54.9,asymmetry_left,drift,right,asymmetry_left(l) + drift(r) + drift(l),RL,0.27,147.19,96.68,2.6,0.7,76.33,143.25,81.41,2.23,0.55,60.16,147.22,21.64,1.43,134.57,12.72,1.45
+s15_fault_5_b_assymetry_left,fault_classification,2:03.4,normal,normal,,,RL,0.09,137.25,122.47,0.87,1.88,18.94,123.85,106.5,0.79,1.74,9.83,147.22,21.64,1.43,134.57,12.72,1.45
+s15_fault_5_b_assymetry_left,fault_classification,2:09.7,asymmetry_left,asymmetry_left,left,asymmetry_left(l),RL,0.32,139.12,112.15,2.34,0.56,41.65,116.74,106.74,1.16,0.97,2.07,147.22,21.64,1.43,134.57,12.72,1.45
+s15_fault_6_fatigue,fatigue,1:32.4,normal,normal,,,RL,0.06,148.54,115.5,0.85,1.7,25.82,128.03,117.0,0.86,1.57,16.74,141.12,14.8,1.12,122.05,8.69,1.11
+s15_fault_6_fatigue,fatigue,1:35.8,normal,normal,,,RL,0.03,146.21,119.54,1.26,0.9,14.78,138.41,126.66,0.81,1.27,9.73,141.12,14.8,1.12,122.05,8.69,1.11
+s15_fault_6_fatigue,fatigue,1:38.8,normal,normal,,,RL,0.0,141.97,121.27,0.72,1.45,14.42,134.37,125.02,0.71,1.41,12.84,141.12,14.8,1.12,122.05,8.69,1.11
+s15_fault_6_fatigue,fatigue,1:41.8,normal,normal,,,RL,0.02,145.93,119.94,1.57,0.64,13.17,137.03,124.91,0.77,1.34,8.45,141.12,14.8,1.12,122.05,8.69,1.11
+s15_fault_6_fatigue,fatigue,1:44.8,normal,normal,,,RL,0.0,139.6,119.12,0.74,1.31,10.56,132.94,122.48,0.63,1.34,8.67,141.12,14.8,1.12,122.05,8.69,1.11
+s15_fault_6_fatigue,fatigue,1:47.8,normal,normal,,,RL,0.02,138.74,118.01,0.91,1.21,12.61,136.48,127.08,0.92,1.1,7.02,141.12,14.8,1.12,122.05,8.69,1.11
+s15_fault_6_fatigue,fatigue,1:50.8,normal,normal,,,RL,-0.01,148.95,124.14,0.77,1.24,11.74,147.21,133.79,1.01,0.95,9.66,141.12,14.8,1.12,122.05,8.69,1.11
+s15_fault_6_fatigue,fatigue,1:53.7,normal,fast_lowering,right,fast_lowering(r),RL,0.01,148.45,116.22,1.69,0.36,20.43,141.19,124.2,0.85,1.17,14.41,141.12,14.8,1.12,122.05,8.69,1.11

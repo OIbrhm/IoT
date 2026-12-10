@@ -1,0 +1,27 @@
+session: s15_fault_6_fatigue
+date: 2026-12-10
+load_kg: null         # TODO(user): the weight used (the EMG level suggests a load)
+emg: true             # EMG + PPG on the right biceps
+camera: side-on, right arm
+video: s15_fault_6_fatigue.mp4
+video_offset_s: 8.2   # video time = recording time + this; both clap pairs (start 15.09/15.41 s, end 131.23/131.56 s on the audio) match the wrist spikes to 0.07 s
+kind: fatigue         # fatigued before recording; every rep clean form but performed under fatigue
+time_stamps:          # video time (m:ss.s); poses = 1.5 s after the spoken cue (the stillest second after it is used)
+  - pose_down: "0:19.9"
+  - pose_forward: "0:27.2"
+  - pose_side: "0:38.7"
+  - pose_90: "0:47.3"
+  - pose_90_side: "0:59.3"
+  - calibration: "1:09.0"   # "three reps, all reps performed under fatigue"
+  - set: "1:29.0"           # "eight reps again, all under fatigue"
+calibration_reps: ["1:11.9", "1:14.6", "1:17.5"]   # "three reps", found by the IMU (both arms)
+reps:                 # the 8 reps of the set, found by the IMU (both arms, 3.0 s apart); clean form, so normal
+  - {t: "1:32.4", label: normal}
+  - {t: "1:35.8", label: normal}
+  - {t: "1:38.8", label: normal}
+  - {t: "1:41.8", label: normal}
+  - {t: "1:44.8", label: normal}
+  - {t: "1:47.8", label: normal}
+  - {t: "1:50.8", label: normal}
+  - {t: "1:53.7", label: normal}
+notes: "Labels transcribed offline from the spoken commentary (Whisper, audio kept only in a scratch folder). Fatigued before the recording started, so even the calibration reps are fatigued."

@@ -63,11 +63,23 @@ def imu_turning(arm, phase_us, lag_us, seconds=20):
     t = np.arange(0, seconds * 1_000_000, 10_000) + phase_us
     true_t = t - (lag_us if arm == 1 else 0)  # when the reading really happened
     s = true_t / 1e6
-    dps = 150 * np.sin(2 * np.pi * 0.7 * s) + 80 * np.sin(2 * np.pi * 1.9 * s + 1)
+    dps = 300 * np.sin(2 * np.pi * 4.0 * s) + 120 * np.sin(2 * np.pi * 2.3 * s + 1)  # flicks
     rows = pd.DataFrame({"arm": arm, "t_sync_us": t, "upper_ok": True})
     rows["upper_gx"] = np.round(dps * fr.GYRO_LSB_PER_DPS)
     rows["upper_gy"], rows["upper_gz"] = 0, 0
     return rows
+
+
+def test_slow_motion_is_not_trusted():
+    # Slow, smooth turning matches almost equally well at any nearby lag: no estimate
+    t = np.arange(0, 20_000_000, 10_000)
+    rows = []
+    for arm, phase in ((0, 0), (1, 4_000)):
+        dps = 60 * np.sin(2 * np.pi * 0.3 * (t + phase) / 1e6)
+        df = pd.DataFrame({"arm": arm, "t_sync_us": t + phase, "upper_ok": True})
+        df["upper_gx"], df["upper_gy"], df["upper_gz"] = np.round(dps * fr.GYRO_LSB_PER_DPS), 0, 0
+        rows.append(df)
+    assert len(cs.motion_lags(pd.concat(rows), "t_sync_us")) == 0
 
 
 @pytest.mark.parametrize("lag_us", [0, 1_500, -3_000])

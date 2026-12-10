@@ -1,0 +1,27 @@
+session: s15_fault_3_partial
+date: 2026-12-10
+load_kg: 0            # no weight
+emg: true             # EMG + PPG on the right biceps; laptop on battery
+camera: side-on, right arm
+video: s15_fault_3_partials.mp4
+video_offset_s: 10.08  # video time = recording time + this; from taps/claps on the audio matched to the wrist spikes (3 in a row, spacing agrees)
+kind: fault_classification   # unloaded, one labelled rep at a time; report separately from the loaded curl sessions
+time_stamps:          # video time (m:ss.s); poses = start of the still hold
+  - pose_down: "0:21.5"
+  - pose_forward: "0:37.1"
+  - pose_side: "0:47.9"
+  - pose_90: "1:04.3"
+  - pose_90_side: "1:14.5"
+  - calibration: "1:25.1"
+calibration_reps: ["1:25.1", "1:27.6", "1:30.4"]   # start of each rep (video time)
+reps:                 # labelled reps after the calibration reps: start time (video), label as spoken before the rep
+  - {t: "1:47.1", label: normal, note: "only the right arm's rep was found"}
+  - {t: "1:50.5", label: normal}
+  - {t: "1:54.2", label: partial_rom}
+  - {t: "1:56.4", label: partial_rom}
+  - {t: "1:59.5", label: partial_rom}
+  - {t: "2:02.5", label: normal}
+  - {t: "2:05.8", label: partial_rom}
+  - {t: "2:08.5", label: normal}
+  - {t: "2:11.5", label: normal}
+notes: "Labels transcribed offline from the spoken commentary (Whisper, audio kept only in a scratch folder) and matched to the next rep the IMU found. Fault reps were done with both arms unless the label names one arm."

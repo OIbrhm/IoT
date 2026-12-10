@@ -29,6 +29,9 @@ Where things stood: M1 and M2 done (both arms streaming and synchronised, encryp
 | Wed 9 | EMG/curl session 3 (sets to failure); filmed live-correction session; orientation filters vs camera; activation model; web app; report draft |
 | Thu 10 | Video; repo (README, data card, AI-use statement); report final; renders if time; submit before 4 pm |
 
+### Stretch ideas (only if the core is done)
+- **Fitbit Air as the left-arm PPG stand-in (noted 9 Dec).** Pull its heart-rate data through Google's health API (the Fitbit Web API's successor) and line it up with arm 1. Check first: the API likely gives heart rate (about 1 s steps at best), not the raw PPG waveform the activation model uses; the data arrives only after the phone syncs; and timestamps need aligning to the band clocks. Even so, a commercial wearable next to our own PPG is a useful comparison for the report.
+
 ## Open actions
 - [ ] Order vibration-motor parts (see learning lesson 02 for the shopping list).
 - [ ] Book a tutorial: confirm "week of data = 8 sessions over 8 days" and single-participant scope.

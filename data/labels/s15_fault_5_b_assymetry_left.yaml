@@ -1,0 +1,25 @@
+session: s15_fault_5_b_assymetry_left
+date: 2026-12-10
+load_kg: 0            # no weight
+emg: true             # EMG + PPG on the right biceps; laptop on battery
+camera: side-on, right arm
+video: s15_fault_5_b_assymetry_left.mp4
+video_offset_s: -1.2  # video time = recording time + this; from claps on the audio and the pose holds (+-0.3 s)
+kind: fault_classification   # unloaded, one labelled rep at a time; report separately from the loaded curl sessions
+time_stamps:          # video time (m:ss.s); poses = start of the still hold
+  - pose_down: "0:17.3"
+  - pose_forward: "0:24.0"
+  - pose_side: "0:41.0"
+  - pose_90: "0:53.2"
+  - pose_90_side: "1:01.0"
+  - calibration: "1:11.1"
+calibration_reps: ["1:11.1", "1:14.0", "1:16.8"]   # start of each rep (video time)
+reps:                 # labelled reps after the calibration reps: start time (video), label as spoken before the rep
+  - {t: "1:29.7", label: normal}
+  - {t: "1:33.8", label: normal}
+  - {t: "1:40.1", label: asymmetry_left, note: "partial on the left"}
+  - {t: "1:46.5", label: asymmetry_left, note: "lateral elbow drift, left"}
+  - {t: "1:54.9", label: asymmetry_left, note: "forward elbow drift and swing, left"}
+  - {t: "2:03.4", label: normal}
+  - {t: "2:09.7", label: asymmetry_left, note: "partial on the left"}
+notes: "Labels transcribed offline from the spoken commentary (Whisper, audio kept only in a scratch folder) and matched to the next rep the IMU found. Fault reps were done with both arms unless the label names one arm."

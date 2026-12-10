@@ -4,6 +4,7 @@
     uv run python -m gateway.live_view --port COM4      one board over USB
 
 Shake one sensor: its bar should grow. Ctrl+C stops. Close `idf.py monitor` first.
+The last bar is the EMG envelope (highest reading, ADC counts out of 4095), for setting the gain.
 Bluetooth shows all four IMUs, because the right band passes on the left band's frames.
 USB only works if the firmware sends every frame there (USB_MIN_GAP_US 0 in main.c);
 the normal firmware sends one frame a second, which is too few to see a shake.
@@ -38,11 +39,16 @@ class Peaks:
 
     def __init__(self) -> None:
         self.peak: dict[tuple[int, str], float] = {}
+        self.env: float | None = None  # highest EMG envelope reading (ADC counts), arm 0
 
     def add(self, data: bytes) -> None:
         try:
             frame = fr.decode(data)
         except (ValueError, fr.FrameError):
+            return
+        if frame.type == fr.FRAME_EMG_ENV:
+            top = max(row["adc"] for row in frame.rows)
+            self.env = top if self.env is None else max(self.env, top)
             return
         if frame.type != fr.FRAME_IMU:
             return
@@ -63,7 +69,10 @@ class Peaks:
                 else:
                     bar = "#" * min(int(rate / DPS_PER_MARK), BAR)
                     parts.append(f"a{arm} {site} {rate:4.0f} {bar:<{BAR}}")
+        if self.env is not None:  # EMG: one # per 400 counts; 4095 is the top of the range
+            parts.append(f"env {self.env:4.0f} {'#' * int(self.env / 400):<10}")
         self.peak.clear()
+        self.env = None
         return " | ".join(parts)
 
 

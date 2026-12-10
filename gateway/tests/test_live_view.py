@@ -36,3 +36,11 @@ def test_bad_bytes_are_ignored():
     peaks = lv.Peaks()
     peaks.add(b"\x01\x00")
     assert peaks.peak == {}
+
+
+def test_emg_envelope_bar_shows_the_highest_reading():
+    peaks = lv.Peaks()
+    body = struct.pack("<I3H", 0, 900, 2800, 1500)
+    peaks.add(struct.pack("<BBHB", fr.FRAME_EMG_ENV, 0, 0, 3) + body)
+    assert "env 2800 #######" in peaks.line((0, 1))
+    assert "env" not in peaks.line((0, 1))  # cleared after each line

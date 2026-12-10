@@ -1,0 +1,26 @@
+session: s15_fault_2_swing
+date: 2026-12-10
+load_kg: 0            # no weight
+emg: true             # EMG + PPG on the right biceps; laptop on battery
+camera: side-on, right arm
+video: s15_fault_2_swing.mp4
+video_offset_s: 8.52  # video time = recording time + this; from claps on the audio matched to the wrist spikes (start and end agree)
+kind: fault_classification   # unloaded, one labelled rep at a time; report separately from the loaded curl sessions
+time_stamps:          # video time (m:ss.s); poses = start of the still hold
+  - pose_down: "0:20.6"
+  - pose_forward: "0:30.9"
+  - pose_side: "0:42.9"
+  - pose_90: "0:52.2"
+  - pose_90_side: "1:06.1"
+  - calibration: "1:16.4"
+calibration_reps: ["1:17.8", "1:21.1", "1:24.3"]   # start of each rep (video time)
+reps:                 # labelled reps after the calibration reps: start time (video), label as spoken before the rep
+  - {t: "1:42.7", label: normal}
+  - {t: "1:46.6", label: swing}
+  - {t: "1:48.6", label: swing}
+  - {t: "1:51.3", label: normal}
+  - {t: "1:55.3", label: swing}
+  - {t: "1:58.7", label: normal}
+  - {t: "2:02.0", label: normal}
+  - {t: "2:05.4", label: swing}
+notes: "Labels transcribed offline from the spoken commentary (Whisper, audio kept only in a scratch folder) and matched to the next rep the IMU found."

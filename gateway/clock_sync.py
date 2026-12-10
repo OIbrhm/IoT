@@ -20,10 +20,12 @@ offset (a fraction of a millisecond for a short ESP-NOW frame).
     uv run python -m gateway.clock_sync SESSION --motion  check it physically (best, see below)
     uv run python -m gateway.clock_sync SESSION --taps    rough check with taps
 
-Motion check (spec C2): tape the two housings together and twist and rock them smoothly by
-hand for about 30 s. Every part of one rigid object turns at the same rate, so both upper
-IMUs' gyros see the same smooth curve. Cross-correlating the two curves in 5 s windows gives
-the lag between the arms to well under 1 ms, even though readings are 10 ms apart.
+Motion check (spec C2): tape the two upper IMUs together and flick them briskly back and
+forth (3-6 times a second) for about 30 s. Slow turning can't be timed: its curve has
+no sharp features, so it matches almost equally well at any nearby lag. Every part of one
+rigid object turns at the same rate, so both upper IMUs' gyros see the same curve.
+Cross-correlating the two curves in 5 s windows gives the lag between the arms to well
+under 1 ms, even though readings are 10 ms apart.
 
 Tap check: tap the taped bands on a table. A tap lasts less than one 10 ms reading, so its
 time is only known to about +-5 ms: fine to spot a gross error, too coarse for 2 ms.
@@ -52,6 +54,8 @@ MOTION_WINDOW_US = 5_000_000  # one lag estimate per 5 s of motion
 MOTION_MIN_DPS = 20.0  # a window needs this much turning (standard deviation) on both arms
 MAX_LAG_US = 50_000  # search lags up to +-50 ms
 GRID_US = 1_000  # cross-correlate on a 1 ms grid
+SHARP_US = 10_000  # 10 ms either side of the best lag, the match must be clearly worse:
+SHARP_DROP = 0.03  # slow, smooth motion matches almost equally well at any nearby lag
 
 
 @dataclass(frozen=True)
@@ -186,6 +190,11 @@ def motion_lags(imu: pd.DataFrame, time_col: str, site: str = "upper") -> np.nda
         i = int(np.argmax(scores))
         if not np.isfinite(scores[i]) or scores[i] < 0.5:  # not the same motion
             continue
+        k = int(SHARP_US // GRID_US)
+        if i < k or i + k >= len(scores):
+            continue  # best lag at the edge of the search: not trustworthy
+        if scores[i] - max(scores[i - k], scores[i + k]) < SHARP_DROP:
+            continue  # too slow and smooth to pin the lag down
         shift = 0.0
         if 0 < i < len(scores) - 1 and np.all(np.isfinite(scores[i - 1 : i + 2])):
             y0, y1, y2 = scores[i - 1 : i + 2]
@@ -229,7 +238,7 @@ def main() -> None:
                 if name == "ESP-NOW sync":
                     print("    each window (ms): " + " ".join(f"{x:+.2f}" for x in d))
             else:
-                print(f"  {name:13s} no window had enough shared motion: twist more")
+                print(f"  {name:13s} no window had brisk enough shared motion: flick faster")
     if args.taps:
         synced = tap_differences(imu, "t_sync_us") / 1e3
         laptop = tap_differences(imu, "t_laptop_us") / 1e3

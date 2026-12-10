@@ -62,7 +62,7 @@ static bool read_imu(sensor_t *s, mpu6050_sample_t *out, int64_t now) {
     if (s->fails >= FAILS_BEFORE_RESET) {
         if (now < s->next_try) return false;           // not time to retry yet
         s->next_try = now + RETRY_US;
-        if (mpu6050_setup(s->dev) != ESP_OK) return false;
+        if (mpu6050_setup(s->dev) != ESP_OK) { bad_reads++; return false; }   // still not answering: count it
         s->fails = 0;
         resets++;
     }
@@ -85,7 +85,7 @@ static bool read_ppg(sensor_t *s, ppg_record_t *p, int64_t now) {
     if (s->fails >= FAILS_BEFORE_RESET) {
         if (now < s->next_try) return false;
         s->next_try = now + RETRY_US;
-        if (max30102_setup(s->dev) != ESP_OK) return false;
+        if (max30102_setup(s->dev) != ESP_OK) { bad_reads++; return false; }   // still not answering: count it
         s->fails = 0;
         resets++;
         return false;                                  // its FIFO is empty right after setup

@@ -1,0 +1,62 @@
+session: s15_curl_1
+date: 2026-12-09
+load_kg: 5            # dumbbell in each hand
+emg: true             # electrodes + PPG on the right biceps, battery power
+camera: side-on, right arm, 60 fps
+video_offset_s: 16.0  # video time = recording time + this (from the 5 poses)
+blocks:               # in order; delete the EMG-only ones in non-EMG sessions
+  - tap               # double wrist tap on the table (camera + IMU sync)
+  # Pose calibration (where each IMU sits on the arm; changes every time you strap up).
+  # Stand still, both arms doing the same, 5 s each:
+  - pose_down         # arms straight, hanging down (180 degrees)
+  - pose_forward      # arms straight, out in front, horizontal
+  - pose_side         # arms straight, out to the sides, horizontal
+  - pose_90           # upper arms down, forearms forward at 90 degrees (door-frame corner check)
+  - pose_90_side      # upper arms out to the sides, forearms pointing up
+  - mvc               # EMG only: 3 x 5 s maximal push up against something fixed, elbow 90, 30 s rests
+  - calibration       # 3 slow strict reps, both arms
+  - set_a             # 8 strict reps
+  - set_b             # 8 reps with the faults below
+  - hold_90           # EMG only: isometric hold at 90 degrees with load_kg, 30 s, arm still
+  - tap
+faults:               # set_b rep number -> fault (vary the reps between sessions)
+  # drift = elbow moves forward (#1), swing = body momentum (#2),
+  # partial_rom = stops short at the top or bottom (#3), fast_lowering (#4),
+  # asymmetry_left / asymmetry_right = that arm moves short or late (#5)
+  set_b:
+    3: partial_rom
+    5: drift
+    6: drift
+    7: asymmetry_left
+time_stamps:          # video time (mm:ss); video = recording + 16 s (from the 5 poses, all within 1 s)
+  - tap: n/a          # no tap on the video: the poses line it up instead
+  - pose_down: "0:23"
+  - pose_forward: "0:31"
+  - pose_side: "0:39"
+  - pose_90: "0:50"
+  - pose_90_side: "0:54"
+  - mvc: "1:04"       # three maximal-push efforts: ~1:10-1:46, ~1:56-2:36, ~2:50-3:22 (EMG ENV maxed)
+  - calibration: "3:40"  # 3 reps peaking at 3:42, 3:47, 3:51 (backpack picked up at ~3:40)
+  - set_a: "4:22"     # 8 reps peaking 4:25-4:50, about 3.5 s apart
+  - set_b: "5:45"     # 8 reps peaking 5:48-6:28; rep 3 (~5:56) stops short on both arms
+  - hold_90: "6:30"   # CHECK: the recording ends at 7:05 on the video
+  - tap_end: n/a      # recording stopped before a final tap
+calibration_reps: []   # first 3 reps after the calibration block start
+reps:                 # start time (video) of each rep found by analysis/reps.py on the right arm; labels from faults above (set A all normal)
+  - {t: "4:21.9", label: normal}
+  - {t: "4:26.7", label: normal}
+  - {t: "4:30.6", label: normal}
+  - {t: "4:34.3", label: normal}
+  - {t: "4:37.7", label: normal}
+  - {t: "4:41.5", label: normal}
+  - {t: "4:45.5", label: normal}
+  - {t: "4:49.5", label: normal}
+  - {t: "5:47.3", label: normal}
+  - {t: "5:51.1", label: normal}
+  - {t: "5:55.7", label: partial_rom}
+  - {t: "5:59.2", label: normal}
+  - {t: "6:03.2", label: drift}
+  - {t: "6:08.0", label: drift}
+  - {t: "6:13.5", label: asymmetry_left}
+  - {t: "6:19.3", label: normal}
+notes: "Load was a backpack (load_kg = estimate). Board 1 on USB, laptop on battery. 0.4-0.5 % frames lost at 1:17-2:08 (Bluetooth blocked during the MVC)."

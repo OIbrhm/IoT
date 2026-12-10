@@ -1,0 +1,32 @@
+# Session log: copy to data/labels/<session>.yaml and fill in BEFORE recording.
+# Say each block's name out loud as you start it, so the video's audio marks it too.
+session: s15_curl_a
+date: 2026-12-09
+load_kg: 0            # dumbbell in each hand
+emg: true             # electrodes + PPG on the right biceps, battery power
+camera: side-on, right arm, 60 fps
+blocks:               # in order; delete the EMG-only ones in non-EMG sessions
+  - tap               # double wrist tap on the table (camera + IMU sync)
+  # Pose calibration (where each IMU sits on the arm; changes every time you strap up).
+  # Stand still, both arms doing the same, 5 s each:
+  - pose_down         # arms straight, hanging down (180 degrees)
+  - pose_forward      # arms straight, out in front, horizontal
+  - pose_side         # arms straight, out to the sides, horizontal
+  - pose_90           # upper arms down, forearms forward at 90 degrees (door-frame corner check)
+  - pose_90_side      # upper arms out to the sides, forearms pointing up
+  - mvc               # EMG only: 3 x 5 s maximal push up against something fixed, elbow 90, 30 s rests
+  - calibration       # 3 slow strict reps, both arms
+  - set_a             # 8 strict reps
+  - set_b             # 8 reps with the faults below
+  - hold_90           # EMG only: isometric hold at 90 degrees with load_kg, 30 s, arm still
+  - tap
+faults:               # set_b rep number -> fault (vary the reps between sessions)
+  # drift = elbow moves forward (#1), swing = body momentum (#2),
+  # partial_rom = stops short at the top or bottom (#3), fast_lowering (#4),
+  # asymmetry_left / asymmetry_right = that arm moves short or late (#5)
+  set_b:
+    3: drift
+    5: partial_rom
+    6: drift
+    7: asymmetry_left
+notes: ""

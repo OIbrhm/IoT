@@ -1,0 +1,26 @@
+session: s15_fault_4_fast_lowering
+date: 2026-12-10
+load_kg: 0            # no weight
+emg: true             # EMG + PPG on the right biceps; laptop on battery
+camera: side-on, right arm
+video: s15_fault_4_fast_lowering.mp4
+video_offset_s: -1.6  # video time = recording time + this; from spoken pose cues against the pose holds, checked with the taps (+-0.5 s; the video started after the recording)
+kind: fault_classification   # unloaded, one labelled rep at a time; report separately from the loaded curl sessions
+time_stamps:          # video time (m:ss.s); poses = start of the still hold
+  - pose_down: "0:12.9"
+  - pose_forward: "0:21.2"
+  - pose_side: "0:35.6"
+  - pose_90: "0:51.0"
+  - pose_90_side: "1:01.9"
+  - calibration: "1:14.0"
+calibration_reps: ["1:14.0", "1:16.6", "1:19.1"]   # start of each rep (video time)
+reps:                 # labelled reps after the calibration reps: start time (video), label as spoken before the rep
+  - {t: "1:45.6", label: normal}
+  - {t: "1:49.0", label: fast_lowering}
+  - {t: "1:51.6", label: normal}
+  - {t: "1:55.9", label: fast_lowering}
+  - {t: "1:59.1", label: normal}
+  - {t: "2:04.0", label: fast_lowering}
+  - {t: "2:07.4", label: fast_lowering, note: "called 'fast lowering' twice in a row; confirmed fast on the eccentric by the author on the video (the IMU measured 0.7 s lowering)"}
+  - {t: "2:11.5", label: normal}
+notes: "Labels transcribed offline from the spoken commentary (Whisper, audio kept only in a scratch folder) and matched to the next rep the IMU found. Fault reps were done with both arms unless the label names one arm."
